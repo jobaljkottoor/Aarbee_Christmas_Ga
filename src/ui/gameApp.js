@@ -563,6 +563,7 @@ export class GameApp {
             <span class="hud-chip">🎮 ${escapeHtml(level.shortTitle || level.name)}</span>
             <span class="hud-chip" id="hud-score">⭐ ${player.progress.score} XP</span>
             <span class="hud-chip" id="hud-collect">🔩 Steel: 0 / ${Number(level.collectiblesTarget || 4)}</span>
+            <span class="hud-chip" id="hud-powerup" style="display:none;border-color:#38bdf8;color:#7dd3fc;"></span>
             ${content.settings?.showTimer !== false ? `<span class="hud-chip" id="hud-timer">⏱ 0m 00s</span>` : ''}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -619,12 +620,21 @@ export class GameApp {
       player,
       content,
       callbacks: {
-        onHudUpdate: ({ collectedCount, collectiblesTarget }) => {
+        onHudUpdate: ({ collectedCount, collectiblesTarget, activePowers }) => {
           const scoreEl = this.rootEl.querySelector('#hud-score');
           const colEl = this.rootEl.querySelector('#hud-collect');
+          const pwrEl = this.rootEl.querySelector('#hud-powerup');
           const latest = playerStore.getPlayerById(player.playerId) || player;
           if (scoreEl) scoreEl.textContent = `⭐ ${latest.progress.score} XP`;
           if (colEl) colEl.textContent = `🔩 Steel: ${collectedCount} / ${collectiblesTarget}`;
+          if (pwrEl) {
+            if (activePowers && activePowers.length) {
+              pwrEl.style.display = 'inline-flex';
+              pwrEl.textContent = activePowers.join(' • ');
+            } else {
+              pwrEl.style.display = 'none';
+            }
+          }
         },
         onScoreDelta: (_delta, msg) => {
           playerStore.updatePlayer(player);
@@ -728,13 +738,14 @@ export class GameApp {
       },
     });
 
-    // Live timer update
+    // Live timer & powerup countdown update
     const startMs = Date.now();
     this.hudTimerInterval = setInterval(() => {
       const timerEl = this.rootEl.querySelector('#hud-timer');
       if (timerEl) {
         timerEl.textContent = `⏱ ${formatDuration((Date.now() - startMs) / 1000)}`;
       }
+      getScene()?.notifyHud?.();
     }, 1000);
 
     this.rootEl.querySelector('#play-clue-btn')?.addEventListener('click', () => {

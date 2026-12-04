@@ -218,6 +218,55 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 20, 8, 4, 8, '#f59e0b');
   });
 
+  // 7b. Patrolling Spark / Security Drone (28x24)
+  makePixelCanvas(scene, 'hazard_drone', 28, 24, (ctx) => {
+    px(ctx, 4, 6, 20, 12, '#334155');
+    px(ctx, 6, 8, 16, 8, '#1e293b');
+    px(ctx, 10, 10, 8, 4, '#ef4444');
+    px(ctx, 12, 11, 4, 2, '#fef08a');
+    px(ctx, 2, 10, 2, 6, '#f59e0b');
+    px(ctx, 24, 10, 2, 6, '#f59e0b');
+    px(ctx, 8, 18, 4, 4, '#94a3b8');
+    px(ctx, 16, 18, 4, 4, '#94a3b8');
+  });
+
+  // 7c. Moving Crane Beam Platform (96x20)
+  makePixelCanvas(scene, 'plat_moving', 96, 20, (ctx) => {
+    px(ctx, 0, 0, 96, 20, '#b45309');
+    px(ctx, 0, 0, 96, 5, '#f5c542');
+    for (let x = 4; x < 92; x += 16) {
+      px(ctx, x, 6, 8, 8, '#1e293b');
+    }
+    px(ctx, 0, 16, 96, 4, '#0f172a');
+  });
+
+  // 7d. Powerups (26x26)
+  makePixelCanvas(scene, 'power_jump', 26, 26, (ctx) => {
+    px(ctx, 3, 3, 20, 20, '#1e3a8a');
+    px(ctx, 5, 5, 16, 16, '#2563eb');
+    // Golden rocket wings & upward arrow
+    px(ctx, 11, 6, 4, 12, '#f5c542');
+    px(ctx, 9, 8, 8, 4, '#fef08a');
+    px(ctx, 7, 15, 12, 4, '#c81e2b');
+  });
+
+  makePixelCanvas(scene, 'power_speed', 26, 26, (ctx) => {
+    px(ctx, 3, 3, 20, 20, '#7c2d12');
+    px(ctx, 5, 5, 16, 16, '#ea580c');
+    // Lightning bolt
+    px(ctx, 13, 6, 5, 4, '#fef08a');
+    px(ctx, 9, 10, 9, 4, '#f5c542');
+    px(ctx, 8, 14, 5, 6, '#fef08a');
+  });
+
+  makePixelCanvas(scene, 'power_shield', 26, 26, (ctx) => {
+    px(ctx, 3, 3, 20, 20, '#0f766e');
+    px(ctx, 5, 5, 16, 16, '#14b8a6');
+    px(ctx, 8, 7, 10, 10, '#f4f7fb');
+    px(ctx, 10, 9, 6, 8, '#38bdf8');
+    px(ctx, 12, 11, 2, 4, '#f5c542');
+  });
+
   // 8. Register custom uploaded assets if provided in R&D Asset Manager
   (customAssets || []).forEach((asset) => {
     if (!asset.builtIn && asset.dataUrl && asset.category !== 'audio' && asset.category !== 'music') {

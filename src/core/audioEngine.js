@@ -91,6 +91,15 @@ class AudioEngine {
         this.playTone(659.25, 0.08, 'square', 0.18, 0);
         this.playTone(880, 0.14, 'square', 0.18, 0.07);
         break;
+      case 'powerup':
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+          this.playTone(f, 0.08, 'square', 0.17, idx * 0.045);
+        });
+        break;
+      case 'shieldBreak':
+        this.playTone(440, 0.09, 'triangle', 0.2, 0);
+        this.playTone(293.66, 0.14, 'triangle', 0.18, 0.06);
+        break;
       case 'interact':
         this.playTone(523.25, 0.06, 'triangle', 0.2, 0);
         this.playTone(659.25, 0.08, 'triangle', 0.18, 0.05);
