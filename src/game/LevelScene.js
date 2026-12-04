@@ -2,260 +2,23 @@ import Phaser from 'phaser';
 import { generatePixelTextures } from './pixelSprites.js';
 import { audioEngine } from '../core/audioEngine.js';
 
-const WORLD_WIDTH = 1280;
+const WORLD_WIDTH = 5600;
 const WORLD_HEIGHT = 540;
 const GROUND_Y = 508;
-
-// Helper so 36x36 interactive objects sit flush on top of a 24px-tall platform centered at platY
-const onPlat = (platY) => platY - 30;
-
-const ENV_LAYOUTS = {
-  workshop: {
-    platforms: [
-      { x: 64, w: 256, y: 376 }, // Left Workshop Loft
-      { x: 420, w: 256, y: 336 }, // Center Drafting Mezzanine
-      { x: 770, w: 256, y: 376 }, // Right Toy & Gift Deck
-      { x: 1040, w: 192, y: 256 }, // High Secret Gift Alcove
-    ],
-    ladders: [
-      { x: 342, topY: 364, botY: 496 },
-      { x: 400, topY: 324, botY: 496 },
-      { x: 750, topY: 364, botY: 496 },
-      { x: 1020, topY: 244, botY: 376 },
-    ],
-    zones: {
-      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 245, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 920, y: onPlat(GROUND_Y) },
-      'Left Upper Ledge': { x: 192, y: onPlat(376) },
-      'Upper Left Ledge': { x: 192, y: onPlat(376) },
-      'Upper Mezzanine': { x: 548, y: onPlat(336) },
-      'Center Platform': { x: 548, y: onPlat(336) },
-      'Right Platform': { x: 898, y: onPlat(376) },
-      'Secret Alcove': { x: 1136, y: onPlat(256) },
-    },
-    collectibles: [
-      { x: 190, y: 334 },
-      { x: 548, y: 294 },
-      { x: 898, y: 334 },
-      { x: 700, y: 468 },
-      { x: 1136, y: 214 },
-      { x: 430, y: 468 },
-    ],
-    hazards: [],
-    powerups: [
-      { type: 'speed', x: 375, y: 472 },
-      { type: 'jump', x: 645, y: 300 },
-    ],
-    movingPlatforms: [],
-    drones: [{ x: 540, y: 482, minX: 430, maxX: 740, speed: 75 }],
-    fragmentPos: { x: 1165, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1136, y: 196 },
-  },
-
-  yard: {
-    platforms: [
-      { x: 70, w: 256, y: 376 }, // Left Crane Deck
-      { x: 440, w: 256, y: 268 }, // High Gantry Catwalk
-      { x: 770, w: 256, y: 376 }, // Right Yard Platform
-      { x: 1050, w: 192, y: 248 }, // Crane Tower Secret Alcove
-    ],
-    ladders: [
-      { x: 348, topY: 364, botY: 496 },
-      { x: 718, topY: 256, botY: 376 },
-      { x: 750, topY: 364, botY: 496 },
-      { x: 1032, topY: 236, botY: 376 },
-    ],
-    zones: {
-      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 590, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 960, y: onPlat(GROUND_Y) },
-      'Left Upper Ledge': { x: 198, y: onPlat(376) },
-      'Upper Left Ledge': { x: 198, y: onPlat(376) },
-      'Upper Crane Platform': { x: 568, y: onPlat(268) },
-      'Center Platform': { x: 568, y: onPlat(268) },
-      'Right Platform': { x: 898, y: onPlat(376) },
-      'Secret Alcove': { x: 1146, y: onPlat(248) },
-    },
-    collectibles: [
-      { x: 198, y: 334 },
-      { x: 500, y: 226 },
-      { x: 635, y: 226 },
-      { x: 898, y: 334 },
-      { x: 1146, y: 206 },
-      { x: 310, y: 468 },
-    ],
-    hazards: [430, 820],
-    powerups: [
-      { type: 'shield', x: 145, y: 342 },
-      { type: 'jump', x: 385, y: 472 },
-    ],
-    movingPlatforms: [{ x: 385, y: 320, minX: 335, maxX: 435, speed: 65, axis: 'x' }],
-    drones: [
-      { x: 580, y: 482, minX: 465, maxX: 785, speed: 105 },
-      { x: 895, y: 350, minX: 785, maxX: 1010, speed: 95 },
-    ],
-    fragmentPos: { x: 1170, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1146, y: 188 },
-  },
-
-  dungeon: {
-    platforms: [
-      { x: 64, w: 256, y: 368 }, // Left Catwalk
-      { x: 455, w: 320, y: 304 }, // Center Gusset Bridge
-      { x: 860, w: 256, y: 368 }, // Right Steel Arch
-      { x: 1060, w: 192, y: 244 }, // Underground Blueprint Alcove
-    ],
-    ladders: [
-      { x: 342, topY: 356, botY: 496 },
-      { x: 434, topY: 292, botY: 496 },
-      { x: 840, topY: 356, botY: 496 },
-      { x: 1042, topY: 232, botY: 368 },
-    ],
-    zones: {
-      'Left Floor': { x: 200, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 615, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 980, y: onPlat(GROUND_Y) },
-      'Left Platform': { x: 140, y: onPlat(368) },
-      'Left Upper Ledge': { x: 245, y: onPlat(368) },
-      'Upper Left Ledge': { x: 245, y: onPlat(368) },
-      'Center Platform': { x: 615, y: onPlat(304) },
-      'Right Platform': { x: 960, y: onPlat(368) },
-      'Secret Alcove': { x: 1156, y: onPlat(244) },
-    },
-    collectibles: [
-      { x: 190, y: 326 },
-      { x: 540, y: 262 },
-      { x: 690, y: 262 },
-      { x: 960, y: 326 },
-      { x: 520, y: 468 },
-      { x: 1156, y: 202 },
-    ],
-    hazards: [390],
-    powerups: [
-      { type: 'shield', x: 400, y: 472 },
-      { type: 'speed', x: 615, y: 270 },
-    ],
-    movingPlatforms: [{ x: 820, y: 330, minY: 260, maxY: 420, speed: 65, axis: 'y' }],
-    drones: [
-      { x: 560, y: 482, minX: 425, maxX: 810, speed: 115 },
-      { x: 615, y: 278, minX: 475, maxX: 755, speed: 95 },
-    ],
-    fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1156, y: 184 },
-  },
-
-  lab: {
-    platforms: [
-      { x: 70, w: 256, y: 368 }, // Left Server Deck
-      { x: 470, w: 256, y: 268 }, // Center Holo-Gantry
-      { x: 850, w: 256, y: 356 }, // Right Lab Deck
-      { x: 1060, w: 192, y: 236 }, // High R&D Macro Alcove
-    ],
-    ladders: [
-      { x: 348, topY: 356, botY: 496 },
-      { x: 450, topY: 256, botY: 496 },
-      { x: 830, topY: 344, botY: 496 },
-      { x: 1042, topY: 224, botY: 356 },
-    ],
-    zones: {
-      'Left Floor': { x: 190, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 970, y: onPlat(GROUND_Y) },
-      'Left Upper Ledge': { x: 198, y: onPlat(368) },
-      'Upper Left Ledge': { x: 198, y: onPlat(368) },
-      'Upper Center': { x: 598, y: onPlat(268) },
-      'Center Platform': { x: 598, y: onPlat(268) },
-      'Right Lab Platform': { x: 978, y: onPlat(356) },
-      'Right Platform': { x: 978, y: onPlat(356) },
-      'Secret Alcove': { x: 1156, y: onPlat(236) },
-    },
-    collectibles: [
-      { x: 198, y: 326 },
-      { x: 598, y: 226 },
-      { x: 978, y: 314 },
-      { x: 700, y: 468 },
-      { x: 1156, y: 194 },
-      { x: 290, y: 468 },
-    ],
-    hazards: [405, 785],
-    powerups: [
-      { type: 'jump', x: 320, y: 472 },
-      { type: 'shield', x: 598, y: 234 },
-      { type: 'speed', x: 910, y: 322 },
-    ],
-    movingPlatforms: [{ x: 785, y: 305, minX: 735, maxX: 840, speed: 80, axis: 'x' }],
-    drones: [
-      { x: 580, y: 482, minX: 440, maxX: 750, speed: 135 },
-      { x: 960, y: 330, minX: 865, maxX: 1090, speed: 115 },
-    ],
-    fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1156, y: 176 },
-  },
-
-  vault: {
-    platforms: [
-      { x: 90, w: 256, y: 376 }, // Left Golden Balcony
-      { x: 480, w: 320, y: 304 }, // Center Master Blueprint Pedestal
-      { x: 934, w: 256, y: 376 }, // Right Golden Balcony
-    ],
-    ladders: [
-      { x: 368, topY: 364, botY: 496 },
-      { x: 460, topY: 292, botY: 496 },
-      { x: 820, topY: 292, botY: 496 },
-      { x: 914, topY: 364, botY: 496 },
-    ],
-    zones: {
-      'Left Vault Floor': { x: 220, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 640, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 1020, y: onPlat(GROUND_Y) },
-      'Left Upper Ledge': { x: 218, y: onPlat(376) },
-      'Center Platform': { x: 570, y: onPlat(304) },
-      'Right Platform': { x: 1062, y: onPlat(376) },
-      'Right Alcove': { x: 1062, y: onPlat(376) },
-      'Secret Alcove': { x: 1062, y: onPlat(376) },
-    },
-    collectibles: [
-      { x: 218, y: 334 },
-      { x: 560, y: 262 },
-      { x: 720, y: 262 },
-      { x: 1062, y: 334 },
-    ],
-    hazards: [],
-    powerups: [
-      { type: 'shield', x: 150, y: 342 },
-      { type: 'jump', x: 310, y: 472 },
-      { type: 'speed', x: 980, y: 342 },
-    ],
-    movingPlatforms: [
-      { x: 415, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
-      { x: 865, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
-    ],
-    drones: [
-      { x: 640, y: 482, minX: 450, maxX: 830, speed: 150 },
-      { x: 215, y: 350, minX: 110, maxX: 330, speed: 110 },
-    ],
-    fragmentPos: { x: 640, y: onPlat(304) }, // Right atop the Master Vault Pedestal!
-    secretLabelPos: null,
-  },
-};
 
 export class LevelScene extends Phaser.Scene {
   constructor() {
     super({ key: 'LevelScene' });
     this.touchState = { left: false, right: false, up: false, down: false, jump: false };
     this.isModalPaused = false;
-    this.nearestInteractive = null;
     this.levelStartTime = 0;
+    this.runFinished = false;
   }
 
   init(data) {
     this.ctxData = data || {};
     this.isModalPaused = false;
-    this.nearestInteractive = null;
+    this.runFinished = false;
   }
 
   create() {
@@ -280,70 +43,67 @@ export class LevelScene extends Phaser.Scene {
     const { level, player, content, callbacks } = this.ctxData;
     this.levelData = level;
     this.playerProfile = player;
-    this.contentData = content;
+    this.contentData = content || {};
     this.callbacks = callbacks || {};
     this.levelStartTime = Date.now();
-    this.collectedCount = 0;
+    this.giftsCollected = 0;
+    this.bonusCollected = 0;
     this.jumpsUsed = 0;
+    this.coyoteUntil = 0;
+    this.jumpBufferUntil = 0;
     this.invulnUntil = 0;
+    this.walkAnimTimer = 0;
+    this.walkFrame = 0;
+    this.respawnPos = { x: 80, y: 440 };
     this.powerState = { jumpUntil: 0, speedUntil: 0, hasShield: false };
     this.movingPlats = [];
     this.drones = [];
-    this.envId = ENV_LAYOUTS[level.environment] ? level.environment : 'workshop';
-    this.layout = ENV_LAYOUTS[this.envId];
+    this.currentZoneName = 'Snowy Christmas Village';
 
-    generatePixelTextures(this, content.assets || []);
+    generatePixelTextures(this, this.contentData.assets || []);
 
-    // World & Camera
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    this.drawEnvironmentBackdrop(this.envId);
+    // 1. Continuous 3-Zone Backdrop (Village -> Industrial Steel -> Aarbee Structures)
+    this.drawContinuousBackdrop();
 
-    // Platforms & Ladders
+    // 2. Ground & Elevated Platforms + Ladders
     this.platforms = this.physics.add.staticGroup();
     this.ladders = [];
-    this.buildLevelLayout(this.envId);
+    this.buildContinuousPlatforms();
 
-    // Moving Platforms
-    this.spawnMovingPlatforms(this.layout.movingPlatforms || []);
+    // 3. Moving Cranes, Springs, Checkpoints, Gifts, Optional Steel Bonuses, Powerups, Obstacles
+    this.spawnMovingPlatforms();
+    this.spawnSprings();
+    this.spawnCheckpoints();
+    this.spawnGiftsAndBonuses();
+    this.spawnPowerups();
+    this.spawnObstaclesAndDrones();
+    this.spawnAarbeeFinishGate();
 
-    // Player Sprite & Safety Shield Ring
-    const charKey = `player_${player?.characterId || 'holly'}`;
-    const texKey = this.textures.exists(charKey) ? charKey : 'player_holly';
-    this.playerSprite = this.physics.add.sprite(70, 440, texKey).setDepth(5);
+    // 4. Original Pixel-Art Santa Player
+    this.playerSprite = this.physics.add.sprite(80, 440, 'player_santa').setDepth(6);
     this.playerSprite.setCollideWorldBounds(true);
-    this.playerSprite.setBounce(0.03);
-    this.playerSprite.body.setSize(22, 34).setOffset(5, 5);
+    this.playerSprite.setBounce(0.02);
+    this.playerSprite.body.setSize(22, 38).setOffset(7, 5);
     this.physics.add.collider(this.playerSprite, this.platforms);
     this.movingPlats.forEach((mp) => {
       this.physics.add.collider(this.playerSprite, mp.sprite);
     });
 
-    this.shieldAura = this.add.circle(70, 440, 24, 0x38bdf8, 0.16).setDepth(4).setVisible(false);
-    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.9);
+    // Safety Shield Pixel Ring
+    this.shieldAura = this.add.circle(80, 440, 26, 0x38bdf8, 0.16).setDepth(5).setVisible(false);
+    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.95);
 
     this.cameras.main.startFollow(this.playerSprite, true, 0.12, 0.12);
 
-    // Interactive Items (Puzzles, Easter Eggs, Fragment)
-    this.interactives = [];
-    this.zoneUsage = {};
-    this.spawnLevelInteractives();
-    this.spawnCollectibles(Number(level.collectiblesTarget || 4));
-    this.spawnPowerups(this.layout.powerups || []);
-
-    if (level.hasHazards && this.layout.hazards.length) {
-      this.spawnHazards(this.layout.hazards);
-    }
-    if ((this.layout.drones || []).length) {
-      this.spawnDrones(this.layout.drones);
+    // Ambient Snowfall
+    if (!this.contentData.settings?.reducedAnimation) {
+      this.createAmbientSnow();
     }
 
-    if (!content.settings?.reducedAnimation) {
-      this.createAmbientParticles(this.envId);
-    }
-
-    // Input
+    // Input (Arrow Keys, WASD, Space, ESC + Mobile Touch Bridge)
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys(
       {
@@ -359,17 +119,12 @@ export class LevelScene extends Phaser.Scene {
     );
     this.input.keyboard.disableGlobalCapture?.();
 
-    this.input.keyboard.on('keydown-E', () => {
-      if (!this.isModalPaused) this.triggerNearestInteraction();
-    });
-
     this.input.keyboard.on('keydown-ESC', () => {
       if (!this.isModalPaused && this.callbacks.onPauseRequested) {
         this.callbacks.onPauseRequested();
       }
     });
 
-    this.updateFragmentState();
     this.notifyHud();
   }
 
@@ -394,152 +149,148 @@ export class LevelScene extends Phaser.Scene {
     this.physics.world.isPaused = paused;
   }
 
-  drawEnvironmentBackdrop(env) {
-    const g = this.add.graphics().setDepth(0);
-    const bgColors = {
-      workshop: [0x131d38, 0x261a36],
-      yard: [0x07142b, 0x152c4e],
-      dungeon: [0x0e131f, 0x1b2336],
-      lab: [0x061726, 0x0d2b47],
-      vault: [0x1c112b, 0x331c3d],
-    };
-    const [topC, botC] = bgColors[env] || bgColors.workshop;
-    g.fillGradientStyle(topC, topC, botC, botC, 1);
-    g.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+  spawnFloatingText(x, y, text, color = '#fde047') {
+    const label = this.add
+      .text(x, y, text, {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#060c18',
+        strokeThickness: 3,
+      })
+      .setOrigin(0.5)
+      .setDepth(12);
 
-    // Subtle structural blueprint grid
-    g.lineStyle(1, 0x3b82f6, env === 'lab' ? 0.16 : 0.07);
-    for (let x = 0; x < WORLD_WIDTH; x += 40) {
+    this.tweens.add({
+      targets: label,
+      y: y - 30,
+      alpha: 0,
+      duration: 850,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  drawContinuousBackdrop() {
+    const g = this.add.graphics().setDepth(0);
+
+    // Zone 1: Snowy Christmas Village Sky (0 -> 1920)
+    g.fillGradientStyle(0x091634, 0x091634, 0x1a3466, 0x1a3466, 1);
+    g.fillRect(0, 0, 1920, WORLD_HEIGHT);
+
+    // Transition band (1760 -> 2120)
+    g.fillGradientStyle(0x091634, 0x0d1729, 0x1a3466, 0x1e293b, 1);
+    g.fillRect(1760, 0, 360, WORLD_HEIGHT);
+
+    // Zone 2: Industrial Steel Environment Sky (2120 -> 4560)
+    g.fillGradientStyle(0x0d1729, 0x0d1729, 0x1e293b, 0x1e293b, 1);
+    g.fillRect(2120, 0, 2440, WORLD_HEIGHT);
+
+    // Transition to Aarbee Structures Gold/Navy Sky (4400 -> 4760)
+    g.fillGradientStyle(0x0d1729, 0x131b3a, 0x1e293b, 0x2a1f45, 1);
+    g.fillRect(4400, 0, 360, WORLD_HEIGHT);
+
+    // Zone 3: Aarbee Structures Celebration Sky (4760 -> 5600)
+    g.fillGradientStyle(0x131b3a, 0x131b3a, 0x2a1f45, 0x2a1f45, 1);
+    g.fillRect(4760, 0, 840, WORLD_HEIGHT);
+
+    // Twinkling pixel stars across whole sky
+    for (let i = 0; i < 140; i++) {
+      g.fillStyle(0xffffff, i % 4 === 0 ? 0.9 : 0.55);
+      g.fillRect((i * 239) % WORLD_WIDTH, 16 + ((i * 73) % 190), 2, 2);
+    }
+
+    // Crescent Moon in Village Sky
+    g.fillStyle(0xfef08a, 0.95);
+    g.fillCircle(340, 82, 26);
+    g.fillStyle(0x091634, 1);
+    g.fillCircle(352, 76, 22);
+
+    // Snowy Mountains & Pixel Cottages in Zone 1 (0..1850)
+    g.fillStyle(0x1e3a5f, 0.72);
+    [160, 580, 1040, 1500].forEach((mx) => {
+      g.fillTriangle(mx - 190, 496, mx, 210, mx + 190, 496);
+      g.fillStyle(0xe2e8f0, 0.65);
+      g.fillTriangle(mx, 210, mx - 52, 286, mx + 52, 286);
+      g.fillStyle(0x1e3a5f, 0.72);
+    });
+
+    // Cozy Village Houses & Pine Trees
+    [260, 760, 1340].forEach((hx) => {
+      g.fillStyle(0x451a03, 0.9);
+      g.fillRect(hx, 412, 92, 84);
+      g.fillStyle(0x991b1b, 0.95);
+      g.fillTriangle(hx - 10, 412, hx + 46, 366, hx + 102, 412);
+      g.fillStyle(0xf8fafc, 0.9);
+      g.fillTriangle(hx - 6, 408, hx + 46, 366, hx + 98, 408);
+      g.fillStyle(0xfef08a, 0.85);
+      g.fillRect(hx + 16, 434, 20, 20);
+      g.fillRect(hx + 56, 434, 20, 20);
+      this.add.image(hx + 128, 478, 'obj_christmas_tree').setScale(1.4).setAlpha(0.85).setDepth(1);
+    });
+
+    // Zone Signposts
+    this.add
+      .text(140, 148, 'ZONE 1: SNOWY VILLAGE', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#bae6fd',
+        backgroundColor: '#081224',
+        padding: { x: 6, y: 3 },
+      })
+      .setDepth(1);
+
+    // Zone 2: Industrial Steel Yard Silhouettes, Gantry Cranes & Trusses (1950..4500)
+    g.lineStyle(1, 0x38bdf8, 0.1);
+    for (let x = 1960; x < 4560; x += 40) {
       g.lineBetween(x, 0, x, WORLD_HEIGHT);
     }
     for (let y = 0; y < WORLD_HEIGHT; y += 40) {
-      g.lineBetween(0, y, WORLD_WIDTH, y);
+      g.lineBetween(1960, y, 4560, y);
     }
 
-    if (env === 'workshop') {
-      // Warm timber dado wall & roof steel trusses
-      g.fillStyle(0x2d1d18, 0.55);
-      g.fillRect(0, 420, WORLD_WIDTH, 88);
-      g.lineStyle(3, 0x78350f, 0.8);
-      g.lineBetween(0, 420, WORLD_WIDTH, 420);
-
-      // Steel roof trusses
-      g.lineStyle(3, 0x64748b, 0.55);
-      for (let x = 20; x < WORLD_WIDTH; x += 160) {
-        g.strokeRect(x, 18, 144, 40);
-        g.lineBetween(x, 18, x + 72, 58);
-        g.lineBetween(x + 72, 58, x + 144, 18);
-      }
-
-      // Festive string lights under trusses
-      const bulbColors = [0xff4757, 0x2ed573, 0xf5c542, 0x70a1ff];
-      for (let x = 35, i = 0; x < WORLD_WIDTH; x += 48, i++) {
-        g.fillStyle(bulbColors[i % 4], 0.9);
-        g.fillCircle(x, 66 + (i % 2) * 5, 4);
-      }
-
-      // Cozy snowy arched workshop windows
-      for (let x = 130; x < WORLD_WIDTH; x += 320) {
-        g.fillStyle(0x0b162c, 0.9);
-        g.fillRect(x, 105, 86, 105);
-        g.fillStyle(0xfef08a, 0.16);
-        g.fillRect(x + 6, 111, 74, 93);
-        g.lineStyle(3, 0x92400e, 0.9);
-        g.strokeRect(x, 105, 86, 105);
-        g.lineBetween(x + 43, 105, x + 43, 210);
-        g.lineBetween(x, 155, x + 86, 155);
-      }
-
-      // Decorative workshop Christmas tree in background
-      this.add.image(715, 478, 'obj_christmas_tree').setScale(1.6).setAlpha(0.7).setDepth(1);
-    } else if (env === 'yard') {
-      // Starry Arctic night & crescent moon
-      g.fillStyle(0xfef9c3, 0.9);
-      g.fillCircle(1040, 88, 28);
-      g.fillStyle(0x09162e, 1);
-      g.fillCircle(1052, 82, 24);
-      for (let i = 0; i < 40; i++) {
-        g.fillStyle(0xffffff, 0.65);
-        g.fillRect((i * 197) % WORLD_WIDTH, 18 + ((i * 89) % 170), 2, 2);
-      }
-      // Snow mountains
-      g.fillStyle(0x1e3a5f, 0.72);
-      g.fillTriangle(40, 496, 260, 210, 480, 496);
-      g.fillTriangle(380, 496, 650, 165, 920, 496);
-      g.fillTriangle(780, 496, 1040, 220, 1280, 496);
-      // Snow caps
-      g.fillStyle(0xe2e8f0, 0.65);
-      g.fillTriangle(260, 210, 210, 275, 310, 275);
-      g.fillTriangle(650, 165, 595, 235, 705, 235);
-      // Overhead steel gantry crane girder
-      g.fillStyle(0xd97706, 0.8);
-      g.fillRect(70, 52, 1140, 24);
-      g.fillStyle(0x475569, 0.85);
-      g.fillRect(120, 52, 20, 444);
-      g.fillRect(1140, 52, 20, 444);
-    } else if (env === 'dungeon') {
-      // Underground stone arches, riveted steel columns & warm torches
-      for (let x = 70; x < WORLD_WIDTH; x += 260) {
-        g.fillStyle(0x1e293b, 0.88);
-        g.fillRect(x, 30, 34, 466);
-        g.fillStyle(0x334155, 0.9);
-        g.fillRect(x - 10, 30, 54, 18);
-        // Torch sconce
-        g.fillStyle(0x78350f, 1);
-        g.fillRect(x + 44, 175, 8, 18);
-        g.fillStyle(0xf59e0b, 0.85);
-        g.fillCircle(x + 48, 168, 9);
-        g.fillStyle(0xfef08a, 0.9);
-        g.fillCircle(x + 48, 168, 4);
-      }
-      // Blueprint wall murals
-      g.lineStyle(2, 0x38bdf8, 0.35);
-      g.strokeRect(520, 100, 180, 100);
-      g.lineBetween(535, 175, 685, 125);
-      g.lineBetween(535, 125, 685, 175);
-    } else if (env === 'lab') {
-      // Server cabinets, cyan holo blueprint sleigh & blinking status LEDs
-      for (let x = 100; x < WORLD_WIDTH; x += 290) {
-        g.fillStyle(0x0f172a, 0.95);
-        g.fillRect(x, 120, 68, 170);
-        g.lineStyle(2, 0x0284c7, 0.65);
-        g.strokeRect(x, 120, 68, 170);
-        g.fillStyle(0x38bdf8, 0.55);
-        g.fillRect(x + 10, 136, 48, 12);
-        g.fillStyle(0x22c55e, 0.75);
-        g.fillRect(x + 12, 162, 12, 6);
-        g.fillStyle(0xf5c542, 0.75);
-        g.fillRect(x + 30, 162, 12, 6);
-      }
-      // Central Holographic Blueprint Display
-      g.fillStyle(0x082f49, 0.55);
-      g.fillRect(490, 72, 240, 118);
-      g.lineStyle(2, 0x38bdf8, 0.75);
-      g.strokeRect(490, 72, 240, 118);
-      this.add
-        .text(610, 130, 'R&D HOLO-MODEL\nCHECK: ACTIVE', {
-          fontFamily: 'monospace',
-          fontSize: '12px',
-          color: '#7dd3fc',
-          align: 'center',
-        })
-        .setOrigin(0.5)
-        .setDepth(1);
-    } else if (env === 'vault') {
-      // Golden Christmas Vault pillars, royal arch & master blueprint seal
-      for (let x = 80; x < WORLD_WIDTH; x += 270) {
-        g.fillStyle(0x78350f, 0.75);
-        g.fillRect(x, 40, 32, 456);
-        g.fillStyle(0xf5c542, 0.6);
-        g.fillRect(x - 6, 40, 44, 14);
-      }
-      g.lineStyle(5, 0xf5c542, 0.45);
-      g.strokeCircle(640, 175, 108);
-      g.lineStyle(2, 0xfef08a, 0.4);
-      g.strokeCircle(640, 175, 84);
-      g.fillStyle(0xf5c542, 0.08);
-      g.fillCircle(640, 175, 108);
+    // Overhead Steel Gantry Beams & Columns
+    g.fillStyle(0xd97706, 0.72);
+    g.fillRect(2020, 48, 2400, 20);
+    for (let cx = 2060; cx <= 4360; cx += 460) {
+      g.fillStyle(0x334155, 0.85);
+      g.fillRect(cx, 48, 22, 448);
+      // Cross-bracing X-truss
+      g.lineStyle(2, 0x64748b, 0.55);
+      g.strokeRect(cx + 22, 70, 200, 38);
+      g.lineBetween(cx + 22, 70, cx + 222, 108);
+      g.lineBetween(cx + 222, 70, cx + 22, 108);
     }
+
+    this.add
+      .text(2040, 148, 'ZONE 2: INDUSTRIAL STEEL YARD', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        color: '#fde047',
+        backgroundColor: '#081224',
+        padding: { x: 6, y: 3 },
+      })
+      .setDepth(1);
+
+    // Zone 3: Aarbee Structures Gateway Arch (4620..5600)
+    g.fillStyle(0x1e3a8a, 0.8);
+    g.fillRect(4650, 120, 24, 376);
+    g.fillRect(4960, 120, 24, 376);
+    g.fillStyle(0xfbbf24, 0.9);
+    g.fillRect(4640, 110, 354, 24);
+    this.add
+      .text(4817, 122, '★ AARBEE STRUCTURES AHEAD ★', {
+        fontFamily: 'monospace',
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#0b1426',
+      })
+      .setOrigin(0.5)
+      .setDepth(2);
+
+    this.add.image(5100, 476, 'obj_christmas_tree').setScale(1.6).setDepth(1);
+    this.add.image(5510, 476, 'obj_christmas_tree').setScale(1.6).setDepth(1);
   }
 
   addPlatformStrip(xStart, width, y, theme, isOneWay = true) {
@@ -549,7 +300,6 @@ export class LevelScene extends Phaser.Scene {
       const tile = this.platforms.create(xStart + i * 64 + 32, y, tex).setDepth(2);
       tile.refreshBody();
       if (isOneWay && tile.body) {
-        // One-way platform: solid on top, passable when climbing ladder or jumping up from below!
         tile.body.checkCollision.down = false;
         tile.body.checkCollision.left = false;
         tile.body.checkCollision.right = false;
@@ -561,191 +311,53 @@ export class LevelScene extends Phaser.Scene {
     for (let y = topY; y < botY; y += 32) {
       this.add.image(x, y + 16, 'ladder_tile').setDepth(2);
     }
-    // Extend climbable hitbox slightly above topY so player steps smoothly onto the platform top
-    this.ladders.push(new Phaser.Geom.Rectangle(x - 20, topY - 26, 40, botY - topY + 34));
+    this.ladders.push(new Phaser.Geom.Rectangle(x - 18, topY - 26, 36, botY - topY + 34));
   }
 
-  buildLevelLayout(env) {
-    // Solid ground floor
-    this.addPlatformStrip(0, WORLD_WIDTH, GROUND_Y, env, false);
+  buildContinuousPlatforms() {
+    // Continuous Ground transitioning seamlessly across biomes
+    this.addPlatformStrip(0, 1920, GROUND_Y, 'village', false);
+    this.addPlatformStrip(1920, 2640, GROUND_Y, 'steel', false);
+    this.addPlatformStrip(4560, 1040, GROUND_Y, 'hq', false);
 
-    // Environment-specific one-way platforms & edge ladders
-    for (const p of this.layout.platforms) {
-      this.addPlatformStrip(p.x, p.w, p.y, env, true);
-    }
-    for (const l of this.layout.ladders) {
-      this.addLadder(l.x, l.topY, l.botY);
-    }
+    // Zone 1: Snowy Village Platforms
+    const villagePlats = [
+      { x: 240, w: 256, y: 388 },
+      { x: 640, w: 256, y: 312 },
+      { x: 1060, w: 256, y: 382 },
+      { x: 1440, w: 256, y: 288 },
+    ];
+    villagePlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'village', true));
+    this.addLadder(516, 376, 496);
+    this.addLadder(1040, 370, 496);
 
-    if (this.layout.secretLabelPos) {
-      this.add
-        .text(this.layout.secretLabelPos.x, this.layout.secretLabelPos.y, '★ SECRET ALCOVE', {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#f5c542',
-          backgroundColor: '#081224',
-          padding: { x: 4, y: 2 },
-        })
-        .setOrigin(0.5)
-        .setDepth(2);
-    }
+    // Zone 2: Industrial Steel Yard Platforms
+    const steelPlats = [
+      { x: 2040, w: 256, y: 380 },
+      { x: 2480, w: 320, y: 288 },
+      { x: 3060, w: 256, y: 372 },
+      { x: 3560, w: 256, y: 276 },
+      { x: 3980, w: 320, y: 372 },
+    ];
+    steelPlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'steel', true));
+    this.addLadder(2316, 368, 496);
+    this.addLadder(3040, 360, 496);
+    this.addLadder(3540, 264, 496);
+
+    // Zone 3: Aarbee Structures Approach
+    const hqPlats = [
+      { x: 4680, w: 256, y: 376 },
+      { x: 4980, w: 192, y: 288 },
+    ];
+    hqPlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'hq', true));
+    this.addLadder(4660, 364, 496);
   }
 
-  allocatePosition(zoneName) {
-    const base =
-      this.layout.zones[zoneName] ||
-      this.layout.zones['Center Floor'] || { x: 640, y: onPlat(GROUND_Y) };
-    const count = this.zoneUsage[zoneName] || 0;
-    this.zoneUsage[zoneName] = count + 1;
-    // Generous 96px horizontal offset so badges never overlap
-    const offset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.ceil(count / 2) * 96;
-    return {
-      x: Phaser.Math.Clamp(base.x + offset, 65, WORLD_WIDTH - 65),
-      y: base.y,
-    };
-  }
-
-  spawnLevelInteractives() {
-    const lvlId = this.levelData.id;
-    const puzzles = (this.contentData.puzzles || []).filter((p) => p.active && p.levelId === lvlId);
-    const eggs = (this.contentData.easterEggs || []).filter((e) => e.active && e.levelId === lvlId);
-
-    // Spawn Puzzle Stations
-    puzzles.forEach((puz) => {
-      const pos = this.allocatePosition(puz.zone || 'Center Floor');
-      const spriteKey = `obj_${puz.objectType || 'terminal'}`;
-      const sprite = this.add
-        .sprite(pos.x, pos.y, this.textures.exists(spriteKey) ? spriteKey : 'obj_terminal')
-        .setDepth(3);
-
-      const solved = this.playerProfile.progress.solvedPuzzles.includes(puz.id);
-      const badge = this.add
-        .text(pos.x, pos.y - 30, solved ? '✓ SOLVED' : puz.isGatekeeper ? '★ MAIN PUZZLE' : '? PUZZLE', {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          backgroundColor: '#081224',
-          color: solved ? '#6ef0a5' : '#f5c542',
-          padding: { x: 5, y: 2 },
-        })
-        .setOrigin(0.5)
-        .setDepth(4);
-
-      this.interactives.push({
-        kind: 'puzzle',
-        data: puz,
-        sprite,
-        badge,
-        x: pos.x,
-        y: pos.y,
-      });
-    });
-
-    // Spawn Easter Eggs
-    eggs.forEach((egg) => {
-      const pos = this.allocatePosition(egg.zone || 'Left Upper Ledge');
-      const spriteKey = `obj_${egg.hiddenObject || 'gift_box'}`;
-      const sprite = this.add
-        .sprite(pos.x, pos.y, this.textures.exists(spriteKey) ? spriteKey : 'obj_gift_box')
-        .setDepth(3);
-
-      const found = this.playerProfile.progress.discoveredEggs.includes(egg.id);
-      const labelColor =
-        egg.category === 'progression' ? '#38bdf8' : egg.category === 'developer' ? '#c084fc' : '#f5c542';
-      const badge = this.add
-        .text(
-          pos.x,
-          pos.y - 30,
-          found ? '✓ FOUND' : egg.category === 'progression' ? '🔑 CLUE' : '🥚 SECRET',
-          {
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            backgroundColor: '#081224',
-            color: found ? '#6ef0a5' : labelColor,
-            padding: { x: 5, y: 2 },
-          }
-        )
-        .setOrigin(0.5)
-        .setDepth(4);
-
-      this.interactives.push({
-        kind: 'egg',
-        data: egg,
-        sprite,
-        badge,
-        x: pos.x,
-        y: pos.y,
-      });
-    });
-
-    // Spawn Blueprint Fragment Exit Pedestal
-    const fragPos = this.layout.fragmentPos || { x: 1165, y: onPlat(GROUND_Y) };
-    this.fragmentSprite = this.add.sprite(fragPos.x, fragPos.y, 'blueprint_fragment').setDepth(4);
-    this.fragmentBadge = this.add
-      .text(fragPos.x, fragPos.y - 32, 'BLUEPRINT FRAGMENT', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        backgroundColor: '#081224',
-        color: '#f5c542',
-        padding: { x: 5, y: 2 },
-      })
-      .setOrigin(0.5)
-      .setDepth(5);
-
-    this.tweens.add({
-      targets: this.fragmentSprite,
-      y: fragPos.y - 7,
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    this.interactives.push({
-      kind: 'fragment',
-      data: { id: `frag-${lvlId}`, name: this.levelData.fragmentName },
-      sprite: this.fragmentSprite,
-      badge: this.fragmentBadge,
-      x: fragPos.x,
-      y: fragPos.y,
-    });
-  }
-
-  spawnCollectibles(count) {
-    this.collectibleGroup = this.physics.add.group({ allowGravity: false });
-    const spots = this.layout.collectibles || [];
-    for (let i = 0; i < Math.min(count, spots.length); i++) {
-      const s = spots[i];
-      const item = this.collectibleGroup.create(s.x, s.y, 'collectible_steel').setDepth(3);
-      this.tweens.add({
-        targets: item,
-        y: s.y - 6,
-        duration: 750 + i * 80,
-        yoyo: true,
-        repeat: -1,
-      });
-    }
-
-    const targetCount = Math.min(count, spots.length);
-    this.physics.add.overlap(this.playerSprite, this.collectibleGroup, (_player, item) => {
-      item.destroy();
-      this.collectedCount += 1;
-      audioEngine.playSfx('collect');
-      let bonus = 25;
-      let msg = 'Steel component collected! +25 XP';
-      if (targetCount > 0 && this.collectedCount === targetCount) {
-        bonus += 100;
-        msg = 'All steel components collected! +125 XP Collector Bonus!';
-        audioEngine.playSfx('powerup');
-      }
-      this.playerProfile.progress.score += bonus;
-      this.notifyHud();
-      if (this.callbacks.onScoreDelta) {
-        this.callbacks.onScoreDelta(bonus, msg);
-      }
-    });
-  }
-
-  spawnMovingPlatforms(configs) {
+  spawnMovingPlatforms() {
+    const configs = [
+      { x: 2880, y: 325, minX: 2820, maxX: 2990, speed: 75, axis: 'x' },
+      { x: 3880, y: 330, minY: 265, maxY: 425, speed: 70, axis: 'y' },
+    ];
     configs.forEach((cfg) => {
       const sp = this.physics.add.image(cfg.x, cfg.y, 'plat_moving').setDepth(2);
       sp.body.setAllowGravity(false);
@@ -755,10 +367,10 @@ export class LevelScene extends Phaser.Scene {
       sp.body.checkCollision.right = false;
       this.movingPlats.push({
         sprite: sp,
-        axis: cfg.axis || 'x',
+        axis: cfg.axis,
         min: cfg.axis === 'y' ? cfg.minY : cfg.minX,
         max: cfg.axis === 'y' ? cfg.maxY : cfg.maxX,
-        speed: cfg.speed || 70,
+        speed: cfg.speed,
         dir: 1,
         prevX: cfg.x,
         prevY: cfg.y,
@@ -766,166 +378,302 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
-  spawnPowerups(items) {
-    this.powerupGroup = this.physics.add.group({ allowGravity: false });
-    const labels = {
-      jump: '🪽 2x JUMP',
-      speed: '⚡ TURBO',
-      shield: '🛡️ SHIELD',
-    };
+  spawnSprings() {
+    this.springGroup = this.physics.add.staticGroup();
+    [600, 1390, 2420, 3920, 4930].forEach((sx) => {
+      const pad = this.springGroup.create(sx, GROUND_Y - 20, 'spring_pad').setDepth(3);
+      pad.refreshBody();
+    });
 
-    items.forEach((p, idx) => {
-      const sprite = this.powerupGroup.create(p.x, p.y, `power_${p.type}`).setDepth(4);
-      sprite.setData('powerType', p.type);
+    this.physics.add.overlap(this.playerSprite, this.springGroup, (_pl, pad) => {
+      if (this.playerSprite.body.velocity.y >= -40) {
+        this.playerSprite.setVelocityY(-640);
+        this.jumpsUsed = 1;
+        audioEngine.playSfx('spring');
+        this.spawnFloatingText(pad.x, pad.y - 24, 'BOING!', '#fde047');
+        this.tweens.add({ targets: pad, scaleY: 0.65, duration: 90, yoyo: true });
+      }
+    });
+  }
+
+  spawnCheckpoints() {
+    const points = [
+      { x: 1860, y: GROUND_Y - 38, label: 'VILLAGE GATE' },
+      { x: 3480, y: GROUND_Y - 38, label: 'STEEL YARD' },
+      { x: 4600, y: GROUND_Y - 38, label: 'AARBEE GATE' },
+    ];
+
+    points.forEach((cp) => {
+      const flag = this.physics.add.staticSprite(cp.x, cp.y, 'checkpoint_flag').setDepth(3);
+      flag.refreshBody();
+      let activated = false;
       const tag = this.add
-        .text(p.x, p.y - 22, labels[p.type] || 'POWERUP', {
+        .text(cp.x, cp.y - 34, cp.label, {
           fontFamily: 'monospace',
           fontSize: '10px',
+          color: '#e2e8f0',
           backgroundColor: '#081224',
-          color: '#38bdf8',
-          padding: { x: 4, y: 1 },
+          padding: { x: 4, y: 2 },
         })
         .setOrigin(0.5)
         .setDepth(4);
-      sprite.setData('tag', tag);
 
+      this.physics.add.overlap(this.playerSprite, flag, () => {
+        if (activated) return;
+        activated = true;
+        this.respawnPos = { x: cp.x, y: cp.y - 12 };
+        flag.setTint(0x4ade80);
+        tag.setText('✓ CHECKPOINT');
+        tag.setColor('#6ef0a5');
+        audioEngine.playSfx('success');
+        this.spawnFloatingText(cp.x, cp.y - 46, 'CHECKPOINT!', '#6ef0a5');
+      });
+    });
+  }
+
+  spawnGiftsAndBonuses() {
+    this.giftGroup = this.physics.add.group({ allowGravity: false });
+    this.bonusGroup = this.physics.add.group({ allowGravity: false });
+
+    const giftSpots = [
+      // Village Zone (8 gifts)
+      { x: 300, y: 348 }, { x: 410, y: 348 },
+      { x: 600, y: 360 },
+      { x: 700, y: 272 }, { x: 810, y: 272 },
+      { x: 1140, y: 342 }, { x: 1240, y: 342 },
+      { x: 1560, y: 248 },
+      // Steel Zone (9 gifts)
+      { x: 2100, y: 340 }, { x: 2220, y: 340 },
+      { x: 2560, y: 248 }, { x: 2700, y: 248 },
+      { x: 2905, y: 275 },
+      { x: 3140, y: 332 }, { x: 3250, y: 332 },
+      { x: 3680, y: 236 },
+      { x: 4120, y: 332 },
+      // Aarbee Structures Approach (3 gifts)
+      { x: 4780, y: 336 }, { x: 5040, y: 248 }, { x: 5120, y: 248 },
+    ];
+
+    this.totalGifts = giftSpots.length;
+    const giftKeys = ['collectible_gift_red', 'collectible_gift_green', 'collectible_gift_gold'];
+
+    giftSpots.forEach((s, i) => {
+      const item = this.giftGroup.create(s.x, s.y, giftKeys[i % 3]).setDepth(3);
       this.tweens.add({
-        targets: [sprite, tag],
-        y: `-=6`,
-        duration: 850 + idx * 90,
+        targets: item,
+        y: s.y - 6,
+        duration: 700 + (i % 5) * 80,
         yoyo: true,
         repeat: -1,
       });
     });
 
-    this.physics.add.overlap(this.playerSprite, this.powerupGroup, (_player, item) => {
+    // Optional Engineering Steel Bonus Collectibles (non-mandatory!)
+    const steelBonusSpots = [
+      { x: 1620, y: 248, label: 'CAMBER BEAM +50 XP' },
+      { x: 2630, y: 248, label: 'GUSSET BONUS +50 XP' },
+      { x: 3740, y: 236, label: 'UDA TAG BONUS +50 XP' },
+      { x: 4240, y: 332, label: 'ZERO CLASH +50 XP' },
+    ];
+    steelBonusSpots.forEach((b, i) => {
+      const sp = this.bonusGroup.create(b.x, b.y, 'collectible_steel').setDepth(3);
+      sp.setData('bonusLabel', b.label);
+      this.tweens.add({
+        targets: sp,
+        y: b.y - 6,
+        duration: 850 + i * 90,
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.giftGroup, (_pl, gift) => {
+      const gx = gift.x;
+      const gy = gift.y;
+      gift.destroy();
+      this.giftsCollected += 1;
+      audioEngine.playSfx('collect');
+      this.spawnFloatingText(gx, gy - 12, 'GIFT +25 XP', '#fde047');
+      this.callbacks.onScoreDelta?.(25, `Gift collected! (${this.giftsCollected}/${this.totalGifts})`);
+      this.notifyHud();
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.bonusGroup, (_pl, item) => {
+      const bx = item.x;
+      const by = item.y;
+      const lbl = item.getData('bonusLabel') || 'STEEL BONUS +50 XP';
+      item.destroy();
+      this.bonusCollected += 1;
+      audioEngine.playSfx('powerup');
+      this.spawnFloatingText(bx, by - 14, lbl, '#7dd3fc');
+      this.callbacks.onScoreDelta?.(50, lbl);
+      this.notifyHud();
+    });
+  }
+
+  spawnPowerups() {
+    this.powerupGroup = this.physics.add.group({ allowGravity: false });
+    const items = [
+      { type: 'speed', x: 880, y: 470, tag: '⚡ TURBO' },
+      { type: 'jump', x: 2150, y: 342, tag: '2x JUMP' },
+      { type: 'shield', x: 3180, y: 470, tag: 'SHIELD' },
+      { type: 'speed', x: 4040, y: 334, tag: '⚡ TURBO' },
+    ];
+
+    items.forEach((p, idx) => {
+      const sprite = this.powerupGroup.create(p.x, p.y, `power_${p.type}`).setDepth(4);
+      sprite.setData('powerType', p.type);
+      const tag = this.add
+        .text(p.x, p.y - 22, p.tag, {
+          fontFamily: 'monospace',
+          fontSize: '10px',
+          backgroundColor: '#081224',
+          color: '#7dd3fc',
+          padding: { x: 4, y: 1 },
+        })
+        .setOrigin(0.5)
+        .setDepth(4);
+      sprite.setData('tag', tag);
+      this.tweens.add({ targets: [sprite, tag], y: '-=6', duration: 820 + idx * 70, yoyo: true, repeat: -1 });
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.powerupGroup, (_pl, item) => {
       const pType = item.getData('powerType');
       const tag = item.getData('tag');
+      const ix = item.x;
+      const iy = item.y;
       if (tag) tag.destroy();
       item.destroy();
-
       const now = Date.now();
       audioEngine.playSfx('powerup');
-
       if (pType === 'jump') {
         this.powerState.jumpUntil = now + 22000;
-        this.callbacks.onToast?.('🪽 Rocket Boots active (22s)! Press Space mid-air to Double Jump!');
+        this.spawnFloatingText(ix, iy - 16, '2x JUMP!', '#7dd3fc');
+        this.callbacks.onToast?.('Rocket Boots active (22s)! Press Space mid-air to Double Jump!');
       } else if (pType === 'speed') {
         this.powerState.speedUntil = now + 18000;
-        this.callbacks.onToast?.('⚡ North Pole Turbo Cocoa active (18s)! Super Speed!');
+        this.spawnFloatingText(ix, iy - 16, 'TURBO SPEED!', '#fb923c');
+        this.callbacks.onToast?.('North Pole Turbo active (18s)!');
       } else if (pType === 'shield') {
         this.powerState.hasShield = true;
-        this.callbacks.onToast?.('🛡️ Hard-Hat Safety Shield equipped! Blocks 1 hazard hit!');
+        this.spawnFloatingText(ix, iy - 16, 'SHIELD ON!', '#5eead4');
+        this.callbacks.onToast?.('Safety Shield equipped — blocks 1 obstacle hit!');
       }
       this.notifyHud();
     });
   }
 
-  spawnHazards(spots) {
+  spawnObstaclesAndDrones() {
     this.hazardsGroup = this.physics.add.staticGroup();
-    spots.forEach((x) => {
+
+    // Village icy snow-spikes (jumpable)
+    [470, 960, 1520].forEach((x) => {
+      const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_icicle').setDepth(3);
+      hz.refreshBody();
+    });
+
+    // Steel Yard floor weld sparks
+    [2260, 2780, 3360, 4180, 4830].forEach((x) => {
       const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_spark').setDepth(3);
       hz.refreshBody();
     });
 
     this.physics.add.overlap(this.playerSprite, this.hazardsGroup, () => {
-      this.handleHazardHit('Zapped by an icy floor spark!');
+      this.handleHazardHit('Ouch! Hit an obstacle!');
     });
-  }
 
-  spawnDrones(configs) {
+    // Patrolling Arc Drones in Steel Yard
     this.droneGroup = this.physics.add.group({ allowGravity: false });
-    configs.forEach((cfg) => {
+    const droneConfigs = [
+      { x: 2560, y: 482, minX: 2460, maxX: 2720, speed: 95 },
+      { x: 3700, y: 482, minX: 3560, maxX: 3860, speed: 115 },
+      { x: 4380, y: 482, minX: 4250, maxX: 4520, speed: 120 },
+    ];
+    droneConfigs.forEach((cfg) => {
       const sp = this.droneGroup.create(cfg.x, cfg.y, 'hazard_drone').setDepth(4);
       sp.body.setSize(22, 18).setOffset(3, 3);
-      this.drones.push({
-        sprite: sp,
-        minX: cfg.minX,
-        maxX: cfg.maxX,
-        speed: cfg.speed || 100,
-        dir: 1,
-      });
+      this.drones.push({ sprite: sp, minX: cfg.minX, maxX: cfg.maxX, speed: cfg.speed, dir: 1 });
     });
 
     this.physics.add.overlap(this.playerSprite, this.droneGroup, () => {
-      this.handleHazardHit('Hit by a patrolling arc drone!');
+      this.handleHazardHit('Bumped into an arc drone!');
     });
   }
 
   handleHazardHit(reason) {
     const now = Date.now();
-    if (now < this.invulnUntil) return;
+    if (now < this.invulnUntil || this.runFinished) return;
 
     if (this.powerState.hasShield) {
       this.powerState.hasShield = false;
       this.invulnUntil = now + 2200;
       audioEngine.playSfx('shieldBreak');
       this.cameras.main.flash(180, 56, 189, 248);
-      this.callbacks.onToast?.('🛡️ Safety Shield absorbed the hit! (2s protection)');
+      this.spawnFloatingText(this.playerSprite.x, this.playerSprite.y - 24, 'SHIELD SAVED YOU!', '#7dd3fc');
+      this.callbacks.onToast?.('Safety Shield absorbed the hit!');
       this.notifyHud();
       return;
     }
 
     this.invulnUntil = now + 1800;
     audioEngine.playSfx('error');
-    this.playerSprite.setPosition(70, 440);
+    this.playerSprite.setPosition(this.respawnPos.x, this.respawnPos.y);
     this.playerSprite.setVelocity(0, 0);
-    this.cameras.main.shake(150, 0.007);
-    this.callbacks.onToast?.(`${reason} Safe respawn — unlimited retries!`);
+    this.cameras.main.shake(140, 0.006);
+    this.callbacks.onToast?.(`${reason} Returned to last checkpoint!`);
   }
 
-  createAmbientParticles(env) {
-    const color = env === 'vault' ? 0xf5c542 : env === 'lab' ? 0x38bdf8 : 0xf4f7fb;
+  spawnAarbeeFinishGate() {
+    const hqX = 5340;
+    const hqY = GROUND_Y - 106;
+    this.add.image(hqX, hqY, 'aarbee_hq').setDepth(2);
+
+    this.add
+      .text(hqX, hqY - 38, 'AARBEE\nSTRUCTURES', {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#fde047',
+        align: 'center',
+      })
+      .setOrigin(0.5)
+      .setDepth(3);
+
+    const finishZone = this.add.zone(hqX, GROUND_Y - 40, 80, 80);
+    this.physics.world.enable(finishZone);
+    finishZone.body.setAllowGravity(false);
+    finishZone.body.setImmovable(true);
+
+    this.physics.add.overlap(this.playerSprite, finishZone, () => {
+      if (this.runFinished) return;
+      this.runFinished = true;
+      this.setPausedState(true);
+      const elapsedSeconds = Math.floor((Date.now() - this.levelStartTime) / 1000);
+      audioEngine.playSfx('levelComplete');
+      if (this.callbacks.onCollectFragment) {
+        this.callbacks.onCollectFragment(this.levelData, elapsedSeconds, {
+          giftsCollected: this.giftsCollected,
+          totalGifts: this.totalGifts,
+          bonusCollected: this.bonusCollected,
+        });
+      }
+    });
+  }
+
+  createAmbientSnow() {
     this.snowParticles = [];
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 65; i++) {
       const dot = this.add
         .rectangle(
           Phaser.Math.Between(0, WORLD_WIDTH),
           Phaser.Math.Between(0, WORLD_HEIGHT),
           3,
           3,
-          color,
-          0.55
+          0xf8fafc,
+          0.6
         )
         .setDepth(2);
-      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(18, 46) });
+      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(20, 48) });
     }
-  }
-
-  isLevelGateSatisfied() {
-    const lvlId = this.levelData.id;
-    const gatePuzzles = (this.contentData.puzzles || []).filter(
-      (p) => p.active && p.levelId === lvlId && p.isGatekeeper
-    );
-    return gatePuzzles.every((p) => this.playerProfile.progress.solvedPuzzles.includes(p.id));
-  }
-
-  updateFragmentState() {
-    if (!this.fragmentSprite || !this.fragmentBadge) return;
-    const unlocked = this.isLevelGateSatisfied();
-    this.fragmentSprite.setAlpha(unlocked ? 1 : 0.42);
-    this.fragmentBadge.setText(
-      unlocked ? '★ COLLECT FRAGMENT [E]' : '🔒 SOLVE MAIN PUZZLE FIRST'
-    );
-    this.fragmentBadge.setColor(unlocked ? '#6ef0a5' : '#fbbf24');
-  }
-
-  refreshInteractiveBadges() {
-    this.interactives.forEach((item) => {
-      if (item.kind === 'puzzle') {
-        const solved = this.playerProfile.progress.solvedPuzzles.includes(item.data.id);
-        item.badge.setText(solved ? '✓ SOLVED' : item.data.isGatekeeper ? '★ MAIN PUZZLE' : '? PUZZLE');
-        item.badge.setColor(solved ? '#6ef0a5' : '#f5c542');
-      } else if (item.kind === 'egg') {
-        const found = this.playerProfile.progress.discoveredEggs.includes(item.data.id);
-        if (found) {
-          item.badge.setText('✓ FOUND');
-          item.badge.setColor('#6ef0a5');
-        }
-      }
-    });
-    this.updateFragmentState();
-    this.notifyHud();
   }
 
   notifyHud() {
@@ -939,46 +687,37 @@ export class LevelScene extends Phaser.Scene {
       if (this.powerState?.speedUntil > now) {
         activePowers.push(`⚡ Turbo ${Math.ceil((this.powerState.speedUntil - now) / 1000)}s`);
       }
-
       this.callbacks.onHudUpdate({
-        collectedCount: this.collectedCount,
-        collectiblesTarget: Number(this.levelData.collectiblesTarget || 4),
+        collectedCount: this.giftsCollected,
+        collectiblesTarget: this.totalGifts || 20,
+        giftsCollected: this.giftsCollected,
+        totalGifts: this.totalGifts || 20,
+        bonusCollected: this.bonusCollected,
+        zoneName: this.currentZoneName,
         elapsedSeconds: Math.floor((now - this.levelStartTime) / 1000),
         activePowers,
       });
     }
   }
 
-  triggerNearestInteraction() {
-    if (!this.nearestInteractive) return;
-    audioEngine.playSfx('interact');
-    const item = this.nearestInteractive;
-    if (item.kind === 'puzzle' && this.callbacks.onOpenPuzzle) {
-      this.callbacks.onOpenPuzzle(item.data);
-    } else if (item.kind === 'egg' && this.callbacks.onOpenEgg) {
-      this.callbacks.onOpenEgg(item.data);
-    } else if (item.kind === 'fragment') {
-      if (!this.isLevelGateSatisfied()) {
-        audioEngine.playSfx('error');
-        if (this.callbacks.onToast) {
-          this.callbacks.onToast(
-            'Solve the ★ MAIN PUZZLE in this level first to unlock the Blueprint Fragment!'
-          );
-        }
-        return;
-      }
-      const elapsedSeconds = Math.floor((Date.now() - this.levelStartTime) / 1000);
-      if (this.callbacks.onCollectFragment) {
-        this.callbacks.onCollectFragment(this.levelData, elapsedSeconds);
-      }
-    }
-  }
-
   update(_time, delta) {
-    if (this.isModalPaused || !this.playerSprite?.body) return;
+    if (this.isModalPaused || this.runFinished || !this.playerSprite?.body) return;
 
     const dt = delta / 1000;
     const now = Date.now();
+
+    // Update current biome zone indicator
+    const pxPos = this.playerSprite.x;
+    const nextZone =
+      pxPos < 1920
+        ? 'Snowy Christmas Village'
+        : pxPos < 4560
+          ? 'Industrial Steel Yard'
+          : 'Aarbee Structures HQ';
+    if (nextZone !== this.currentZoneName) {
+      this.currentZoneName = nextZone;
+      this.notifyHud();
+    }
 
     if (this.snowParticles) {
       for (const p of this.snowParticles) {
@@ -990,7 +729,6 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    // Update Moving Platforms and carry player smoothly when standing on top
     for (const mp of this.movingPlats) {
       mp.prevX = mp.sprite.x;
       mp.prevY = mp.sprite.y;
@@ -1015,7 +753,6 @@ export class LevelScene extends Phaser.Scene {
       }
       mp.sprite.body.updateFromGameObject();
 
-      // Carry player if resting on top of this moving platform
       const pb = this.playerSprite.body;
       const mb = mp.sprite.body;
       const onThisPlat =
@@ -1029,7 +766,6 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    // Update Patrolling Spark / Security Drones
     for (const d of this.drones) {
       d.sprite.x += d.speed * d.dir * dt;
       if (d.sprite.x >= d.maxX) {
@@ -1052,9 +788,13 @@ export class LevelScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
 
+    if (spaceJump || upJump) {
+      this.jumpBufferUntil = now + 115;
+    }
+
     const hasTurbo = this.powerState.speedUntil > now;
     const hasDoubleJump = this.powerState.jumpUntil > now;
-    const speed = hasTurbo ? 365 : 250;
+    const speed = hasTurbo ? 375 : 265;
 
     if (moveLeft) {
       this.playerSprite.setVelocityX(-speed);
@@ -1066,9 +806,20 @@ export class LevelScene extends Phaser.Scene {
       this.playerSprite.setVelocityX(0);
     }
 
-    // Visual feedback for Turbo & Invulnerability
+    // 2-frame pixel Santa run animation
+    if (moveLeft || moveRight) {
+      this.walkAnimTimer += delta;
+      if (this.walkAnimTimer >= 130) {
+        this.walkAnimTimer = 0;
+        this.walkFrame = 1 - this.walkFrame;
+        this.playerSprite.setTexture(this.walkFrame ? 'player_santa_walk' : 'player_santa');
+      }
+    } else {
+      this.playerSprite.setTexture('player_santa');
+    }
+
     if (now < this.invulnUntil) {
-      this.playerSprite.setAlpha(Math.floor(now / 90) % 2 === 0 ? 0.4 : 1);
+      this.playerSprite.setAlpha(Math.floor(now / 90) % 2 === 0 ? 0.45 : 1);
     } else {
       this.playerSprite.setAlpha(1);
     }
@@ -1087,13 +838,15 @@ export class LevelScene extends Phaser.Scene {
 
     if (onGround || onLadder) {
       this.jumpsUsed = 0;
+      this.coyoteUntil = now + 110;
     }
 
-    const maxJumps = hasDoubleJump ? 2 : 1;
-    const jumpPower = hasDoubleJump ? -495 : -465;
+    const jumpPower = hasDoubleJump ? -500 : -475;
+    const wantsJump = now <= this.jumpBufferUntil;
 
     if (onLadder) {
       if (spaceJump) {
+        this.jumpBufferUntil = 0;
         this.playerSprite.body.allowGravity = true;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed = 1;
@@ -1101,10 +854,10 @@ export class LevelScene extends Phaser.Scene {
         this.touchState.jump = false;
       } else if (moveUp) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(-210);
+        this.playerSprite.setVelocityY(-215);
       } else if (moveDown) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(210);
+        this.playerSprite.setVelocityY(215);
       } else if (!onGround) {
         this.playerSprite.body.allowGravity = false;
         this.playerSprite.setVelocityY(0);
@@ -1113,34 +866,14 @@ export class LevelScene extends Phaser.Scene {
       }
     } else {
       this.playerSprite.body.allowGravity = true;
-      if ((spaceJump || upJump) && this.jumpsUsed < maxJumps) {
+      const canFirstJump = this.jumpsUsed === 0 && (onGround || now <= this.coyoteUntil);
+      const canDoubleJump = hasDoubleJump && this.jumpsUsed === 1 && (spaceJump || upJump);
+      if ((wantsJump && canFirstJump) || canDoubleJump) {
+        this.jumpBufferUntil = 0;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed += 1;
         audioEngine.playSfx(this.jumpsUsed === 2 ? 'powerup' : 'jump');
         this.touchState.jump = false;
-      }
-    }
-
-    // Nearest Interactive Detection
-    let closest = null;
-    let bestDist = 72;
-    for (const item of this.interactives) {
-      const dist = Phaser.Math.Distance.Between(
-        this.playerSprite.x,
-        this.playerSprite.y,
-        item.x,
-        item.y
-      );
-      if (dist < bestDist) {
-        bestDist = dist;
-        closest = item;
-      }
-    }
-
-    if (closest !== this.nearestInteractive) {
-      this.nearestInteractive = closest;
-      if (this.callbacks.onNearestChanged) {
-        this.callbacks.onNearestChanged(closest);
       }
     }
   }

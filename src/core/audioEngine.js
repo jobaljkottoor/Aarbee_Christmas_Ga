@@ -84,8 +84,16 @@ class AudioEngine {
     }
     switch (name) {
       case 'jump':
-        this.playTone(280, 0.07, 'square', 0.16, 0);
-        this.playTone(440, 0.09, 'square', 0.14, 0.04);
+        this.playTone(300, 0.07, 'triangle', 0.18, 0);
+        this.playTone(480, 0.09, 'triangle', 0.16, 0.04);
+        break;
+      case 'spring':
+        this.playTone(330, 0.06, 'sine', 0.2, 0);
+        this.playTone(523.25, 0.08, 'sine', 0.22, 0.05);
+        this.playTone(783.99, 0.14, 'triangle', 0.22, 0.11);
+        break;
+      case 'tileClick':
+        this.playTone(620, 0.05, 'triangle', 0.14, 0);
         break;
       case 'collect':
         this.playTone(659.25, 0.08, 'square', 0.18, 0);
