@@ -21,11 +21,12 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
         debug: false,
       },
     },
-    scene: [LevelScene, CelebrationScene],
+    scene: [],
   });
 
   game.events.once('ready', () => {
-    game.scene.start(initialSceneKey, sceneData);
+    game.scene.add('LevelScene', LevelScene, initialSceneKey === 'LevelScene', sceneData);
+    game.scene.add('CelebrationScene', CelebrationScene, initialSceneKey === 'CelebrationScene', sceneData);
   });
 
   return game;

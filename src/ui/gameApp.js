@@ -712,6 +712,7 @@ export class GameApp {
           const isFinal = !nextLvl || lvl.environment === 'vault';
 
           if (isFinal) {
+            if (bannerEl) bannerEl.style.display = 'none';
             this.destroyPhaser();
             this.phaserGame = createPhaserGame(mountEl, 'CelebrationScene', {
               onDone: () => {
