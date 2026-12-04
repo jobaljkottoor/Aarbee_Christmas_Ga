@@ -34,12 +34,30 @@ export class LevelScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.ctxData = data;
+    this.ctxData = data || {};
     this.isModalPaused = false;
     this.nearestInteractive = null;
   }
 
   create() {
+    if (!this.ctxData?.level) return;
+    try {
+      this.buildSceneContents();
+    } catch (err) {
+      console.error('LevelScene error:', err);
+      this.add
+        .text(480, 270, `Scene Error: ${err?.message || err}`, {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#ff7680',
+          wordWrap: { width: 880 },
+          align: 'center',
+        })
+        .setOrigin(0.5);
+    }
+  }
+
+  buildSceneContents() {
     const { level, player, content, callbacks } = this.ctxData;
     this.levelData = level;
     this.playerProfile = player;
@@ -101,7 +119,7 @@ export class LevelScene extends Phaser.Scene {
       },
       false
     );
-    this.input.keyboard.disableGlobalCapture();
+    this.input.keyboard.disableGlobalCapture?.();
 
     this.input.keyboard.on('keydown-E', () => {
       if (!this.isModalPaused) this.triggerNearestInteraction();
@@ -129,7 +147,7 @@ export class LevelScene extends Phaser.Scene {
         this.input.keyboard.manager.enabled = !paused;
       }
       if (paused) {
-        this.input.keyboard.resetKeys();
+        this.input.keyboard.resetKeys?.();
       }
     }
     if (paused && this.playerSprite?.body) {
