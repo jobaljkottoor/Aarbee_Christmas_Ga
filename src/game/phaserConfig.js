@@ -3,7 +3,16 @@ import { LevelScene } from './LevelScene.js';
 import { CelebrationScene } from './CelebrationScene.js';
 
 export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
-  const game = new Phaser.Game({
+  class BootScene extends Phaser.Scene {
+    constructor() {
+      super({ key: 'BootScene' });
+    }
+    create() {
+      this.scene.start(initialSceneKey, sceneData);
+    }
+  }
+
+  return new Phaser.Game({
     type: Phaser.AUTO,
     parent: parentElement,
     width: 960,
@@ -21,13 +30,6 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
         debug: false,
       },
     },
-    scene: [],
+    scene: [BootScene, LevelScene, CelebrationScene],
   });
-
-  game.events.once('ready', () => {
-    game.scene.add('LevelScene', LevelScene, initialSceneKey === 'LevelScene', sceneData);
-    game.scene.add('CelebrationScene', CelebrationScene, initialSceneKey === 'CelebrationScene', sceneData);
-  });
-
-  return game;
 }
