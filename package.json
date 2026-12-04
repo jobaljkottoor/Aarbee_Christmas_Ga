@@ -1,0 +1,18 @@
+{
+  "name": "santas-steel-hunt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Santa's Steel Hunt - The Lost Christmas Blueprint: 16-bit retro Christmas engineering adventure & visual R&D Studio",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^3.80.1"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  }
+}

@@ -1,0 +1,180 @@
+/**
+ * 16-Bit Chiptune Web Audio Engine + Custom Audio Asset Support
+ * Requires zero external sound files to work out-of-the-box.
+ */
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.musicEnabled = true;
+    this.sfxEnabled = true;
+    this.volume = 0.5;
+    this.musicTimer = null;
+    this.noteIndex = 0;
+    this.isPlayingMusic = false;
+    this.customMusicElement = null;
+    this.customMusicUrl = null;
+  }
+
+  ensureContext() {
+    if (!this.ctx && typeof window !== 'undefined') {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        this.ctx = new AudioCtx();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  applySettings({ musicEnabled, sfxEnabled, volume, customMusicUrl }) {
+    if (typeof musicEnabled === 'boolean') this.musicEnabled = musicEnabled;
+    if (typeof sfxEnabled === 'boolean') this.sfxEnabled = sfxEnabled;
+    if (typeof volume === 'number') this.volume = Math.max(0, Math.min(1, volume));
+    if (customMusicUrl !== undefined && customMusicUrl !== this.customMusicUrl) {
+      this.customMusicUrl = customMusicUrl || null;
+      if (this.isPlayingMusic) {
+        this.stopMusic();
+        if (this.musicEnabled) this.startMusic();
+      }
+    }
+    if (this.customMusicElement) {
+      this.customMusicElement.volume = this.volume * 0.6;
+    }
+    if (!this.musicEnabled) {
+      this.stopMusic();
+    }
+  }
+
+  playTone(freq, duration = 0.12, type = 'square', gainScale = 0.25, delay = 0) {
+    if (!this.sfxEnabled && type !== 'music') return;
+    const ctx = this.ensureContext();
+    if (!ctx || !freq) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type === 'music' ? 'triangle' : type;
+    osc.frequency.setValueAtTime(freq, now);
+
+    const targetGain = Math.max(0.001, this.volume * gainScale);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(targetGain, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playSfx(name, customAudioUrl = null) {
+    if (!this.sfxEnabled) return;
+    if (customAudioUrl) {
+      try {
+        const audio = new Audio(customAudioUrl);
+        audio.volume = this.volume;
+        audio.play().catch(() => {});
+        return;
+      } catch {
+        // fallback to chiptune
+      }
+    }
+    switch (name) {
+      case 'jump':
+        this.playTone(280, 0.07, 'square', 0.16, 0);
+        this.playTone(440, 0.09, 'square', 0.14, 0.04);
+        break;
+      case 'collect':
+        this.playTone(659.25, 0.08, 'square', 0.18, 0);
+        this.playTone(880, 0.14, 'square', 0.18, 0.07);
+        break;
+      case 'interact':
+        this.playTone(523.25, 0.06, 'triangle', 0.2, 0);
+        this.playTone(659.25, 0.08, 'triangle', 0.18, 0.05);
+        break;
+      case 'success':
+        this.playTone(523.25, 0.1, 'square', 0.18, 0);
+        this.playTone(659.25, 0.1, 'square', 0.18, 0.09);
+        this.playTone(783.99, 0.16, 'square', 0.2, 0.18);
+        break;
+      case 'easterEgg':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          this.playTone(f, 0.12, 'square', 0.18, idx * 0.07);
+        });
+        break;
+      case 'error':
+        this.playTone(220, 0.12, 'sawtooth', 0.16, 0);
+        this.playTone(165, 0.18, 'sawtooth', 0.16, 0.1);
+        break;
+      case 'levelComplete':
+        [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          this.playTone(f, 0.16, 'square', 0.2, idx * 0.09);
+        });
+        break;
+      case 'celebration':
+        [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+          this.playTone(f, 0.18, 'triangle', 0.24, idx * 0.1);
+        });
+        break;
+      default:
+        this.playTone(440, 0.08, 'sine', 0.15, 0);
+    }
+  }
+
+  startMusic() {
+    if (!this.musicEnabled || this.isPlayingMusic) return;
+    this.isPlayingMusic = true;
+
+    if (this.customMusicUrl) {
+      try {
+        this.customMusicElement = new Audio(this.customMusicUrl);
+        this.customMusicElement.loop = true;
+        this.customMusicElement.volume = this.volume * 0.6;
+        this.customMusicElement.play().catch(() => {});
+        return;
+      } catch {
+        // fallback to synthesized carol
+      }
+    }
+
+    // 16-bit chiptune Jingle Bells motif (frequencies in Hz, 0 = rest)
+    const melody = [
+      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+      [659.25, 0.22], [783.99, 0.22], [523.25, 0.28], [587.33, 0.18], [659.25, 0.65],
+      [698.46, 0.22], [698.46, 0.22], [698.46, 0.26], [698.46, 0.18],
+      [698.46, 0.22], [659.25, 0.22], [659.25, 0.22], [659.25, 0.18],
+      [659.25, 0.22], [587.33, 0.22], [587.33, 0.22], [659.25, 0.22], [587.33, 0.4], [783.99, 0.45],
+    ];
+
+    const step = () => {
+      if (!this.isPlayingMusic || !this.musicEnabled) return;
+      const [freq, dur] = melody[this.noteIndex % melody.length];
+      this.noteIndex += 1;
+      if (freq > 0) {
+        this.playTone(freq, dur * 0.85, 'music', 0.11, 0);
+      }
+      this.musicTimer = setTimeout(step, dur * 1000);
+    };
+
+    step();
+  }
+
+  stopMusic() {
+    this.isPlayingMusic = false;
+    if (this.musicTimer) {
+      clearTimeout(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.customMusicElement) {
+      this.customMusicElement.pause();
+      this.customMusicElement.currentTime = 0;
+      this.customMusicElement = null;
+    }
+  }
+}
+
+export const audioEngine = new AudioEngine();

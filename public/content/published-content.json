@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "versionTag": "1.0.0",
+  "publishedAt": "2026-12-01T09:00:00.000Z",
+  "settings": {
+    "gameTitle": "SANTA'S STEEL HUNT",
+    "gameSubtitle": "THE LOST CHRISTMAS BLUEPRINT",
+    "musicEnabled": true,
+    "sfxEnabled": true,
+    "volume": 0.55,
+    "difficulty": "standard",
+    "hintsEnabled": true,
+    "showTimer": true,
+    "gameDurationMinutes": 0,
+    "allowRegistration": true,
+    "gameAvailable": true,
+    "unlockAllLevels": false,
+    "mobileControls": "auto",
+    "reducedAnimation": false,
+    "scoring": {
+      "levelComplete": 200,
+      "progressionClue": 100,
+      "bonusEgg": 150,
+      "puzzleSolve": 100,
+      "typingChallenge": 100,
+      "finalVault": 500
+    }
+  }
+}
