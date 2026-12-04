@@ -1,273 +1,642 @@
 /**
- * Procedural 16-Bit Pixel Art Sprite & Texture Generator for Phaser 3
- * Generates crisp pixel textures onto HTML5 Canvases with zero external image dependencies.
+ * Smooth 64-Bit Mario-Run-Inspired HD Vector Sprite & Texture Generator
+ * Uses Canvas2D gradients, specular highlights, soft shadows, and rounded geometry.
  */
 
-function makePixelCanvas(scene, key, width, height, drawFn) {
+function makeHDCanvas(scene, key, width, height, drawFn) {
   if (scene.textures.exists(key)) return;
   const canvasTex = scene.textures.createCanvas(key, width, height);
   const ctx = canvasTex.getContext();
-  ctx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
   drawFn(ctx, width, height);
   canvasTex.refresh();
 }
 
-function px(ctx, x, y, w, h, color) {
-  ctx.fillStyle = color;
+function rRect(ctx, x, y, w, h, r = 6) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+function drawGloss(ctx, x, y, w, h, r = 6, alpha = 0.28) {
+  ctx.save();
+  rRect(ctx, x, y, w, h, r);
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, `rgba(255,255,255,${alpha})`);
+  g.addColorStop(0.55, 'rgba(255,255,255,0.03)');
+  g.addColorStop(1, 'rgba(0,0,0,0.18)');
+  ctx.fillStyle = g;
   ctx.fillRect(x, y, w, h);
+  ctx.restore();
 }
 
 export function generatePixelTextures(scene, customAssets = []) {
-  // 1. Playable Characters (32x40)
+  // 1. Playable Characters (44x54 smooth Mario-style rounded heroes)
   const chars = [
-    { id: 'holly', suit: '#c81e2b', trim: '#f4f7fb', hat: '#f5c542', skin: '#fbd1a2' },
-    { id: 'nick', suit: '#185a37', trim: '#f4f7fb', hat: '#f5c542', skin: '#f6c28b' },
-    { id: 'sparky', suit: '#2563eb', trim: '#bfd7f2', hat: '#f5c542', skin: '#ffdbb5' },
+    { id: 'holly', suitTop: '#ef4444', suitBot: '#991b1b', hat: '#fbbf24', trim: '#f8fafc', skin: '#fde2c4' },
+    { id: 'nick', suitTop: '#22c55e', suitBot: '#14532d', hat: '#fbbf24', trim: '#f8fafc', skin: '#f9d5ae' },
+    { id: 'sparky', suitTop: '#3b82f6', suitBot: '#1e3a8a', hat: '#fbbf24', trim: '#dbeafe', skin: '#ffe4c9' },
   ];
 
   chars.forEach((c) => {
-    makePixelCanvas(scene, `player_${c.id}`, 32, 40, (ctx) => {
-      // Hardhat / Elf Santa Cap hybrid
-      px(ctx, 8, 2, 16, 6, c.hat);
-      px(ctx, 6, 7, 20, 3, '#d4a017');
-      px(ctx, 22, 2, 4, 4, '#ffffff');
-      // Face
-      px(ctx, 9, 10, 14, 9, c.skin);
-      px(ctx, 11, 13, 3, 3, '#111827');
-      px(ctx, 18, 13, 3, 3, '#111827');
-      // Rosy cheek & smile
-      px(ctx, 14, 16, 4, 2, '#b45309');
-      // Jacket/Suit
-      px(ctx, 7, 19, 18, 12, c.suit);
-      px(ctx, 14, 19, 4, 12, c.trim); // winter fur trim
-      px(ctx, 7, 26, 18, 3, '#1e293b'); // tool belt
-      px(ctx, 14, 26, 4, 3, '#f5c542'); // belt buckle
-      // Arms
-      px(ctx, 4, 20, 3, 9, c.suit);
-      px(ctx, 25, 20, 3, 9, c.suit);
+    makeHDCanvas(scene, `player_${c.id}`, 44, 54, (ctx) => {
+      // Soft ground shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(22, 51, 13, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       // Boots
-      px(ctx, 8, 31, 6, 8, '#1e293b');
-      px(ctx, 18, 31, 6, 8, '#1e293b');
+      ctx.fillStyle = '#1e293b';
+      rRect(ctx, 10, 41, 10, 10, 4);
+      ctx.fill();
+      rRect(ctx, 24, 41, 10, 10, 4);
+      ctx.fill();
+      ctx.fillStyle = '#475569';
+      rRect(ctx, 11, 42, 8, 3, 2);
+      ctx.fill();
+      rRect(ctx, 25, 42, 8, 3, 2);
+      ctx.fill();
+
+      // Jacket / Overalls with 3D gradient
+      const suitGrad = ctx.createLinearGradient(0, 24, 0, 44);
+      suitGrad.addColorStop(0, c.suitTop);
+      suitGrad.addColorStop(1, c.suitBot);
+      ctx.fillStyle = suitGrad;
+      rRect(ctx, 9, 24, 26, 19, 8);
+      ctx.fill();
+      drawGloss(ctx, 9, 24, 26, 19, 8, 0.25);
+
+      // Cozy center trim & tool belt
+      ctx.fillStyle = c.trim;
+      rRect(ctx, 19, 25, 6, 15, 3);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(10, 35, 24, 4);
+      ctx.fillStyle = '#fbbf24';
+      rRect(ctx, 18, 34, 8, 6, 2);
+      ctx.fill();
+
+      // Arms / Gloves
+      ctx.fillStyle = c.suitTop;
+      rRect(ctx, 4, 26, 6, 12, 3);
+      ctx.fill();
+      rRect(ctx, 34, 26, 6, 12, 3);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(7, 38, 3.5, 0, Math.PI * 2);
+      ctx.arc(37, 38, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      const headGrad = ctx.createRadialGradient(20, 15, 3, 22, 18, 13);
+      headGrad.addColorStop(0, '#fff1e0');
+      headGrad.addColorStop(1, c.skin);
+      ctx.fillStyle = headGrad;
+      ctx.beginPath();
+      ctx.arc(22, 18, 10.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Expressive eyes & rosy cheeks
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath();
+      ctx.arc(15.5, 20, 2.2, 0, Math.PI * 2);
+      ctx.arc(28.5, 20, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.ellipse(18, 17, 1.8, 2.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(26, 17, 1.8, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(18.6, 16.2, 0.8, 0, Math.PI * 2);
+      ctx.arc(26.6, 16.2, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cheerful smile
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(22, 20.5, 3.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+
+      // Hard Hat / Santa Cap
+      const hatGrad = ctx.createLinearGradient(0, 2, 0, 12);
+      hatGrad.addColorStop(0, '#fde047');
+      hatGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = hatGrad;
+      ctx.beginPath();
+      ctx.arc(22, 12, 11.5, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#f59e0b';
+      rRect(ctx, 8, 10, 28, 4, 2);
+      ctx.fill();
+      // Pom-pom
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(32, 5, 3.8, 0, Math.PI * 2);
+      ctx.fill();
     });
   });
 
-  // 2. Platforms per environment (64x24)
+  // 2. Smooth 3D Shaded Mario-Style Platforms (64x26)
   const themes = [
-    { id: 'workshop', top: '#a16207', body: '#78350f', edge: '#f5c542', snow: '#f4f7fb' },
-    { id: 'yard', top: '#f4f7fb', body: '#475569', edge: '#94a3b8', snow: '#dbeafe' },
-    { id: 'dungeon', top: '#64748b', body: '#334155', edge: '#94a3b8', snow: '#475569' },
-    { id: 'lab', top: '#0284c7', body: '#1e293b', edge: '#38bdf8', snow: '#7dd3fc' },
-    { id: 'vault', top: '#f5c542', body: '#7c2d12', edge: '#fef08a', snow: '#fef9c3' },
+    { id: 'workshop', top: '#fbbf24', top2: '#d97706', body: '#92400e', body2: '#451a03', rivet: '#fde68a' },
+    { id: 'yard', top: '#f8fafc', top2: '#bae6fd', body: '#475569', body2: '#1e293b', rivet: '#e2e8f0' },
+    { id: 'dungeon', top: '#94a3b8', top2: '#64748b', body: '#334155', body2: '#0f172a', rivet: '#cbd5e1' },
+    { id: 'lab', top: '#38bdf8', top2: '#0284c7', body: '#1e293b', body2: '#0f172a', rivet: '#7dd3fc' },
+    { id: 'vault', top: '#fde047', top2: '#eab308', body: '#9a3412', body2: '#431407', rivet: '#fef9c3' },
   ];
 
   themes.forEach((t) => {
-    makePixelCanvas(scene, `plat_${t.id}`, 64, 24, (ctx) => {
-      px(ctx, 0, 0, 64, 24, t.body);
-      px(ctx, 0, 0, 64, 6, t.top);
-      px(ctx, 0, 6, 64, 2, t.edge);
-      // I-beam rivets / details
-      for (let x = 6; x < 64; x += 14) {
-        px(ctx, x, 12, 4, 4, t.edge);
-      }
-      px(ctx, 0, 21, 64, 3, '#0f172a');
+    makeHDCanvas(scene, `plat_${t.id}`, 64, 26, (ctx) => {
+      const bg = ctx.createLinearGradient(0, 6, 0, 26);
+      bg.addColorStop(0, t.body);
+      bg.addColorStop(1, t.body2);
+      ctx.fillStyle = bg;
+      rRect(ctx, 0, 4, 64, 22, 5);
+      ctx.fill();
+
+      // Glossy top deck / snow cap
+      const tg = ctx.createLinearGradient(0, 0, 0, 10);
+      tg.addColorStop(0, t.top);
+      tg.addColorStop(1, t.top2);
+      ctx.fillStyle = tg;
+      rRect(ctx, 0, 0, 64, 9, 4);
+      ctx.fill();
+
+      // Metallic rivets
+      ctx.fillStyle = t.rivet;
+      [10, 24, 40, 54].forEach((rx) => {
+        ctx.beginPath();
+        ctx.arc(rx, 16, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
     });
   });
 
-  // 3. Ladder (28x32)
-  makePixelCanvas(scene, 'ladder_tile', 28, 32, (ctx) => {
-    px(ctx, 4, 0, 4, 32, '#94a3b8');
-    px(ctx, 20, 0, 4, 32, '#94a3b8');
-    px(ctx, 4, 6, 20, 3, '#f5c542');
-    px(ctx, 4, 18, 20, 3, '#f5c542');
-    px(ctx, 4, 29, 20, 3, '#f5c542');
+  // 3. Smooth Metallic Ladder (32x32)
+  makeHDCanvas(scene, 'ladder_tile', 32, 32, (ctx) => {
+    const railG = ctx.createLinearGradient(4, 0, 10, 0);
+    railG.addColorStop(0, '#cbd5e1');
+    railG.addColorStop(1, '#64748b');
+    ctx.fillStyle = railG;
+    rRect(ctx, 4, 0, 5, 32, 2);
+    ctx.fill();
+    rRect(ctx, 23, 0, 5, 32, 2);
+    ctx.fill();
+
+    [6, 17, 27].forEach((ry) => {
+      const rungG = ctx.createLinearGradient(0, ry, 0, ry + 4);
+      rungG.addColorStop(0, '#fde047');
+      rungG.addColorStop(1, '#d97706');
+      ctx.fillStyle = rungG;
+      rRect(ctx, 6, ry, 20, 4, 2);
+      ctx.fill();
+    });
   });
 
-  // 4. Interactive Object Sprites (36x36)
-  makePixelCanvas(scene, 'obj_terminal', 36, 36, (ctx) => {
-    px(ctx, 4, 4, 28, 22, '#334155');
-    px(ctx, 7, 7, 22, 15, '#064e3b');
-    px(ctx, 9, 10, 14, 2, '#34d399');
-    px(ctx, 9, 14, 18, 2, '#6ee7b7');
-    px(ctx, 9, 18, 10, 2, '#f5c542');
-    px(ctx, 13, 26, 10, 4, '#475569');
-    px(ctx, 6, 30, 24, 5, '#64748b');
-  });
+  // 4. HD Interactive Objects (44x44 with glossy shading)
+  const makeCardIcon = (key, bg1, bg2, drawInner) => {
+    makeHDCanvas(scene, key, 44, 44, (ctx) => {
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath();
+      ctx.ellipse(22, 41, 15, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawInner(ctx, bg1, bg2);
+    });
+  };
 
-  makePixelCanvas(scene, 'obj_welding_machine', 36, 36, (ctx) => {
-    px(ctx, 5, 8, 26, 24, '#c81e2b');
-    px(ctx, 8, 11, 20, 7, '#1e293b');
-    px(ctx, 10, 13, 6, 3, '#f5c542');
-    px(ctx, 20, 13, 5, 3, '#38bdf8');
-    px(ctx, 26, 4, 4, 10, '#f59e0b');
-    px(ctx, 6, 32, 6, 4, '#0f172a');
-    px(ctx, 24, 32, 6, 4, '#0f172a');
-  });
-
-  makePixelCanvas(scene, 'obj_drawing_table', 36, 36, (ctx) => {
-    px(ctx, 3, 12, 30, 5, '#a16207');
-    px(ctx, 6, 5, 24, 9, '#1d4ed8'); // blueprint sheet
-    px(ctx, 9, 8, 18, 2, '#f4f7fb');
-    px(ctx, 12, 11, 10, 2, '#f5c542');
-    px(ctx, 6, 17, 4, 17, '#78350f');
-    px(ctx, 26, 17, 4, 17, '#78350f');
-  });
-
-  makePixelCanvas(scene, 'obj_steel_beam', 36, 36, (ctx) => {
-    px(ctx, 3, 12, 30, 5, '#94a3b8');
-    px(ctx, 15, 17, 6, 12, '#64748b');
-    px(ctx, 3, 29, 30, 5, '#94a3b8');
-    px(ctx, 6, 13, 4, 3, '#f5c542');
-    px(ctx, 26, 13, 4, 3, '#f5c542');
-  });
-
-  makePixelCanvas(scene, 'obj_gift_box', 36, 36, (ctx) => {
-    px(ctx, 6, 12, 24, 22, '#c81e2b');
-    px(ctx, 4, 9, 28, 6, '#e02b39');
-    px(ctx, 16, 9, 4, 25, '#f5c542');
-    px(ctx, 6, 20, 24, 4, '#f5c542');
-    px(ctx, 11, 4, 6, 5, '#f5c542');
-    px(ctx, 19, 4, 6, 5, '#f5c542');
-  });
-
-  makePixelCanvas(scene, 'obj_bolt_bin', 36, 36, (ctx) => {
-    px(ctx, 5, 12, 26, 22, '#475569');
-    px(ctx, 8, 15, 20, 16, '#334155');
-    px(ctx, 10, 8, 5, 6, '#f5c542');
-    px(ctx, 16, 7, 5, 7, '#cbd5e1');
-    px(ctx, 22, 9, 5, 5, '#f5c542');
-  });
-
-  makePixelCanvas(scene, 'obj_crane_hook', 36, 36, (ctx) => {
-    px(ctx, 16, 0, 4, 12, '#94a3b8');
-    px(ctx, 10, 10, 16, 10, '#f5c542');
-    px(ctx, 12, 13, 12, 4, '#1e293b');
-    px(ctx, 16, 20, 4, 6, '#cbd5e1');
-    px(ctx, 12, 26, 12, 4, '#cbd5e1');
-    px(ctx, 10, 22, 4, 6, '#cbd5e1');
-  });
-
-  makePixelCanvas(scene, 'obj_gusset_plate', 36, 36, (ctx) => {
+  makeCardIcon('obj_terminal', '#38bdf8', '#0369a1', (ctx) => {
+    const body = ctx.createLinearGradient(0, 6, 0, 38);
+    body.addColorStop(0, '#475569');
+    body.addColorStop(1, '#1e293b');
+    ctx.fillStyle = body;
+    rRect(ctx, 5, 6, 34, 26, 6);
+    ctx.fill();
+    const scr = ctx.createLinearGradient(0, 9, 0, 27);
+    scr.addColorStop(0, '#065f46');
+    scr.addColorStop(1, '#022c22');
+    ctx.fillStyle = scr;
+    rRect(ctx, 9, 10, 26, 17, 4);
+    ctx.fill();
+    ctx.fillStyle = '#34d399';
+    rRect(ctx, 12, 13, 16, 2.5, 1);
+    ctx.fill();
+    ctx.fillStyle = '#fde047';
+    rRect(ctx, 12, 18, 20, 2.5, 1);
+    ctx.fill();
     ctx.fillStyle = '#64748b';
+    rRect(ctx, 16, 32, 12, 5, 2);
+    ctx.fill();
+    rRect(ctx, 9, 36, 26, 5, 3);
+    ctx.fill();
+  });
+
+  makeCardIcon('obj_welding_machine', '#ef4444', '#991b1b', (ctx, c1, c2) => {
+    const g = ctx.createLinearGradient(0, 8, 0, 40);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    rRect(ctx, 6, 9, 32, 29, 7);
+    ctx.fill();
+    drawGloss(ctx, 6, 9, 32, 29, 7, 0.25);
+    ctx.fillStyle = '#0f172a';
+    rRect(ctx, 10, 13, 24, 9, 3);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
     ctx.beginPath();
-    ctx.moveTo(6, 30);
-    ctx.lineTo(30, 30);
-    ctx.lineTo(6, 6);
+    ctx.arc(16, 17.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(27, 17.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    rRect(ctx, 31, 4, 5, 10, 2);
+    ctx.fill();
+  });
+
+  makeCardIcon('obj_drawing_table', '#3b82f6', '#1d4ed8', (ctx) => {
+    ctx.fillStyle = '#78350f';
+    rRect(ctx, 7, 18, 5, 22, 2);
+    ctx.fill();
+    rRect(ctx, 32, 18, 5, 22, 2);
+    ctx.fill();
+    ctx.fillStyle = '#b45309';
+    rRect(ctx, 3, 14, 38, 7, 3);
+    ctx.fill();
+    const bp = ctx.createLinearGradient(0, 6, 0, 17);
+    bp.addColorStop(0, '#3b82f6');
+    bp.addColorStop(1, '#1e40af');
+    ctx.fillStyle = bp;
+    rRect(ctx, 7, 6, 30, 11, 3);
+    ctx.fill();
+    ctx.strokeStyle = '#e0f2fe';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(10, 8.5, 24, 6);
+  });
+
+  makeCardIcon('obj_steel_beam', '#94a3b8', '#475569', (ctx) => {
+    const g = ctx.createLinearGradient(0, 12, 0, 38);
+    g.addColorStop(0, '#cbd5e1');
+    g.addColorStop(1, '#475569');
+    ctx.fillStyle = g;
+    rRect(ctx, 4, 13, 36, 6, 2);
+    ctx.fill();
+    rRect(ctx, 18, 17, 8, 16, 2);
+    ctx.fill();
+    rRect(ctx, 4, 32, 36, 6, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(9, 16, 2, 0, Math.PI * 2);
+    ctx.arc(35, 16, 2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  makeCardIcon('obj_gift_box', '#ef4444', '#b91c1c', (ctx, c1, c2) => {
+    const g = ctx.createLinearGradient(0, 12, 0, 40);
+    g.addColorStop(0, c1);
+    g.addColorStop(1, c2);
+    ctx.fillStyle = g;
+    rRect(ctx, 7, 14, 30, 25, 6);
+    ctx.fill();
+    rRect(ctx, 5, 10, 34, 7, 4);
+    ctx.fill();
+    drawGloss(ctx, 7, 14, 30, 25, 6, 0.24);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(19.5, 10, 5, 29);
+    ctx.fillRect(7, 24, 30, 5);
+    ctx.beginPath();
+    ctx.arc(17, 7, 4, 0, Math.PI * 2);
+    ctx.arc(27, 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  makeCardIcon('obj_bolt_bin', '#64748b', '#334155', (ctx) => {
+    const g = ctx.createLinearGradient(0, 14, 0, 39);
+    g.addColorStop(0, '#64748b');
+    g.addColorStop(1, '#1e293b');
+    ctx.fillStyle = g;
+    rRect(ctx, 6, 15, 32, 24, 6);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    rRect(ctx, 11, 8, 6, 9, 2);
+    ctx.fill();
+    rRect(ctx, 27, 9, 6, 8, 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    rRect(ctx, 19, 6, 6, 11, 2);
+    ctx.fill();
+  });
+
+  makeCardIcon('obj_crane_hook', '#fbbf24', '#b45309', (ctx) => {
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillRect(20, 0, 4, 14);
+    const g = ctx.createLinearGradient(0, 12, 0, 26);
+    g.addColorStop(0, '#fde047');
+    g.addColorStop(1, '#d97706');
+    ctx.fillStyle = g;
+    rRect(ctx, 11, 12, 22, 12, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(22, 31, 7, -0.3 * Math.PI, 1.15 * Math.PI);
+    ctx.stroke();
+  });
+
+  makeCardIcon('obj_gusset_plate', '#64748b', '#334155', (ctx) => {
+    const g = ctx.createLinearGradient(6, 6, 38, 38);
+    g.addColorStop(0, '#94a3b8');
+    g.addColorStop(1, '#334155');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(8, 37);
+    ctx.lineTo(38, 37);
+    ctx.lineTo(8, 7);
     ctx.closePath();
     ctx.fill();
-    px(ctx, 9, 22, 4, 4, '#f5c542');
-    px(ctx, 16, 22, 4, 4, '#f5c542');
-    px(ctx, 9, 14, 4, 4, '#f5c542');
+    ctx.fillStyle = '#fbbf24';
+    [[14, 31], [24, 31], [14, 21]].forEach(([bx, by]) => {
+      ctx.beginPath();
+      ctx.arc(bx, by, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
   });
 
-  makePixelCanvas(scene, 'obj_blueprint_rack', 36, 36, (ctx) => {
-    px(ctx, 6, 8, 24, 26, '#78350f');
-    px(ctx, 9, 11, 5, 20, '#38bdf8');
-    px(ctx, 16, 11, 5, 20, '#60a5fa');
-    px(ctx, 23, 11, 5, 20, '#f5c542');
+  makeCardIcon('obj_blueprint_rack', '#b45309', '#78350f', (ctx) => {
+    ctx.fillStyle = '#78350f';
+    rRect(ctx, 7, 10, 30, 29, 5);
+    ctx.fill();
+    ['#38bdf8', '#60a5fa', '#fbbf24'].forEach((col, i) => {
+      ctx.fillStyle = col;
+      rRect(ctx, 11 + i * 8, 13, 6, 22, 3);
+      ctx.fill();
+    });
   });
 
-  makePixelCanvas(scene, 'obj_coffee_mug', 36, 36, (ctx) => {
-    px(ctx, 9, 14, 16, 18, '#f4f7fb');
-    px(ctx, 25, 17, 5, 10, '#f4f7fb');
-    px(ctx, 25, 19, 3, 6, '#0b1426');
-    px(ctx, 11, 14, 12, 4, '#78350f');
-    px(ctx, 12, 6, 2, 6, '#cbd5e1');
-    px(ctx, 19, 4, 2, 7, '#cbd5e1');
+  makeCardIcon('obj_coffee_mug', '#ffffff', '#cbd5e1', (ctx) => {
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(32, 26, 5.5, -0.5 * Math.PI, 0.5 * Math.PI);
+    ctx.stroke();
+    const g = ctx.createLinearGradient(10, 16, 30, 38);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(1, '#cbd5e1');
+    ctx.fillStyle = g;
+    rRect(ctx, 10, 16, 21, 22, 6);
+    ctx.fill();
+    ctx.fillStyle = '#78350f';
+    rRect(ctx, 12, 16, 17, 5, 3);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(226,232,240,0.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(16, 12);
+    ctx.quadraticCurveTo(14, 8, 17, 5);
+    ctx.moveTo(24, 12);
+    ctx.quadraticCurveTo(22, 8, 25, 5);
+    ctx.stroke();
   });
 
-  makePixelCanvas(scene, 'obj_snow_pile', 36, 36, (ctx) => {
-    px(ctx, 4, 22, 28, 12, '#e2e8f0');
-    px(ctx, 8, 16, 20, 8, '#f8fafc');
-    px(ctx, 13, 12, 10, 6, '#ffffff');
-    px(ctx, 15, 20, 6, 6, '#f5c542'); // buried golden peek
+  makeCardIcon('obj_snow_pile', '#ffffff', '#bae6fd', (ctx) => {
+    const g = ctx.createRadialGradient(22, 22, 4, 22, 28, 18);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(1, '#bae6fd');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(14, 31, 9, 0, Math.PI * 2);
+    ctx.arc(30, 31, 9, 0, Math.PI * 2);
+    ctx.arc(22, 23, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    rRect(ctx, 18, 25, 8, 8, 2);
+    ctx.fill();
   });
 
-  makePixelCanvas(scene, 'obj_christmas_tree', 36, 36, (ctx) => {
-    px(ctx, 15, 2, 6, 5, '#f5c542'); // star
-    px(ctx, 11, 8, 14, 7, '#185a37');
-    px(ctx, 7, 15, 22, 7, '#217a4b');
-    px(ctx, 4, 22, 28, 7, '#185a37');
-    px(ctx, 14, 29, 8, 6, '#78350f');
-    px(ctx, 12, 11, 3, 3, '#ff4757');
-    px(ctx, 20, 18, 3, 3, '#f5c542');
-    px(ctx, 10, 24, 3, 3, '#70a1ff');
+  makeCardIcon('obj_christmas_tree', '#22c55e', '#14532d', (ctx) => {
+    ctx.fillStyle = '#78350f';
+    rRect(ctx, 18, 33, 8, 8, 2);
+    ctx.fill();
+    const g = ctx.createLinearGradient(0, 8, 0, 34);
+    g.addColorStop(0, '#22c55e');
+    g.addColorStop(1, '#14532d');
+    ctx.fillStyle = g;
+    [[22, 9, 13], [22, 16, 17], [22, 23, 21]].forEach(([cx, ty, hw]) => {
+      ctx.beginPath();
+      ctx.moveTo(cx, ty);
+      ctx.lineTo(cx + hw * 0.8, ty + 13);
+      ctx.lineTo(cx - hw * 0.8, ty + 13);
+      ctx.closePath();
+      ctx.fill();
+    });
+    // Star & Ornaments
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(22, 7, 4, 0, Math.PI * 2);
+    ctx.fill();
+    [['#ef4444', 17, 20], ['#38bdf8', 26, 25], ['#fbbf24', 19, 30]].forEach(([c, ox, oy]) => {
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
   });
 
-  // 5. Collectible Steel Component (20x20)
-  makePixelCanvas(scene, 'collectible_steel', 20, 20, (ctx) => {
-    px(ctx, 6, 2, 8, 4, '#f5c542');
-    px(ctx, 8, 6, 4, 10, '#cbd5e1');
-    px(ctx, 5, 14, 10, 3, '#94a3b8');
+  // 5. Mario-Run-Style Golden Star-Bolt Coin (26x26)
+  makeHDCanvas(scene, 'collectible_steel', 26, 26, (ctx) => {
+    const g = ctx.createRadialGradient(10, 9, 2, 13, 13, 12);
+    g.addColorStop(0, '#fef9c3');
+    g.addColorStop(0.6, '#fbbf24');
+    g.addColorStop(1, '#b45309');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(13, 13, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    rRect(ctx, 11, 7, 4, 12, 2);
+    ctx.fill();
   });
 
-  // 6. Blueprint Fragment (34x34)
-  makePixelCanvas(scene, 'blueprint_fragment', 34, 34, (ctx) => {
-    px(ctx, 3, 3, 28, 28, '#1d4ed8');
-    px(ctx, 5, 5, 24, 24, '#2563eb');
-    px(ctx, 8, 9, 18, 2, '#f4f7fb');
-    px(ctx, 8, 14, 12, 2, '#f5c542');
-    px(ctx, 8, 19, 16, 2, '#f4f7fb');
-    px(ctx, 22, 13, 5, 5, '#f5c542');
+  // 6. Glowing Blueprint Fragment Orb (40x40)
+  makeHDCanvas(scene, 'blueprint_fragment', 40, 40, (ctx) => {
+    const halo = ctx.createRadialGradient(20, 20, 4, 20, 20, 20);
+    halo.addColorStop(0, 'rgba(56,189,248,0.55)');
+    halo.addColorStop(1, 'rgba(56,189,248,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(20, 20, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    const g = ctx.createLinearGradient(6, 6, 34, 34);
+    g.addColorStop(0, '#38bdf8');
+    g.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = g;
+    rRect(ctx, 7, 7, 26, 26, 7);
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(13, 14);
+    ctx.lineTo(27, 14);
+    ctx.moveTo(13, 20);
+    ctx.lineTo(22, 20);
+    ctx.moveTo(13, 26);
+    ctx.lineTo(27, 26);
+    ctx.stroke();
   });
 
-  // 7. Hazard Spark / Icicle (28x20)
-  makePixelCanvas(scene, 'hazard_spark', 28, 20, (ctx) => {
-    px(ctx, 2, 14, 24, 6, '#ef4444');
-    px(ctx, 6, 6, 4, 10, '#f59e0b');
-    px(ctx, 14, 2, 4, 14, '#fef08a');
-    px(ctx, 20, 8, 4, 8, '#f59e0b');
+  // 7. Candy-Cane Jump Spring Pad (38x22)
+  makeHDCanvas(scene, 'spring_pad', 38, 22, (ctx) => {
+    ctx.fillStyle = '#475569';
+    rRect(ctx, 4, 15, 30, 7, 3);
+    ctx.fill();
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(10, 9, 18, 6);
+    const top = ctx.createLinearGradient(0, 0, 38, 0);
+    top.addColorStop(0, '#ef4444');
+    top.addColorStop(0.5, '#ffffff');
+    top.addColorStop(1, '#ef4444');
+    ctx.fillStyle = top;
+    rRect(ctx, 2, 2, 34, 9, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   });
 
-  // 7b. Patrolling Spark / Security Drone (28x24)
-  makePixelCanvas(scene, 'hazard_drone', 28, 24, (ctx) => {
-    px(ctx, 4, 6, 20, 12, '#334155');
-    px(ctx, 6, 8, 16, 8, '#1e293b');
-    px(ctx, 10, 10, 8, 4, '#ef4444');
-    px(ctx, 12, 11, 4, 2, '#fef08a');
-    px(ctx, 2, 10, 2, 6, '#f59e0b');
-    px(ctx, 24, 10, 2, 6, '#f59e0b');
-    px(ctx, 8, 18, 4, 4, '#94a3b8');
-    px(ctx, 16, 18, 4, 4, '#94a3b8');
+  // 8. Checkpoint Flagpole (32x56)
+  makeHDCanvas(scene, 'checkpoint_flag', 32, 56, (ctx) => {
+    ctx.fillStyle = '#e2e8f0';
+    rRect(ctx, 5, 6, 4, 48, 2);
+    ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(7, 6, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    const flag = ctx.createLinearGradient(9, 8, 30, 24);
+    flag.addColorStop(0, '#ef4444');
+    flag.addColorStop(1, '#b91c1c');
+    ctx.fillStyle = flag;
+    ctx.beginPath();
+    ctx.moveTo(9, 9);
+    ctx.lineTo(30, 16);
+    ctx.lineTo(9, 24);
+    ctx.closePath();
+    ctx.fill();
   });
 
-  // 7c. Moving Crane Beam Platform (96x20)
-  makePixelCanvas(scene, 'plat_moving', 96, 20, (ctx) => {
-    px(ctx, 0, 0, 96, 20, '#b45309');
-    px(ctx, 0, 0, 96, 5, '#f5c542');
-    for (let x = 4; x < 92; x += 16) {
-      px(ctx, x, 6, 8, 8, '#1e293b');
-    }
-    px(ctx, 0, 16, 96, 4, '#0f172a');
+  // 9. Hazards & Moving Platforms
+  makeHDCanvas(scene, 'hazard_spark', 32, 22, (ctx) => {
+    const g = ctx.createRadialGradient(16, 14, 2, 16, 14, 16);
+    g.addColorStop(0, '#fef08a');
+    g.addColorStop(0.5, '#f97316');
+    g.addColorStop(1, '#dc2626');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(2, 22);
+    ctx.lineTo(9, 6);
+    ctx.lineTo(14, 15);
+    ctx.lineTo(18, 2);
+    ctx.lineTo(23, 14);
+    ctx.lineTo(28, 7);
+    ctx.lineTo(31, 22);
+    ctx.closePath();
+    ctx.fill();
   });
 
-  // 7d. Powerups (26x26)
-  makePixelCanvas(scene, 'power_jump', 26, 26, (ctx) => {
-    px(ctx, 3, 3, 20, 20, '#1e3a8a');
-    px(ctx, 5, 5, 16, 16, '#2563eb');
-    // Golden rocket wings & upward arrow
-    px(ctx, 11, 6, 4, 12, '#f5c542');
-    px(ctx, 9, 8, 8, 4, '#fef08a');
-    px(ctx, 7, 15, 12, 4, '#c81e2b');
+  makeHDCanvas(scene, 'hazard_drone', 34, 28, (ctx) => {
+    const g = ctx.createLinearGradient(0, 4, 0, 24);
+    g.addColorStop(0, '#475569');
+    g.addColorStop(1, '#0f172a');
+    ctx.fillStyle = g;
+    rRect(ctx, 4, 6, 26, 16, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(17, 14, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(17, 14, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    rRect(ctx, 1, 10, 4, 8, 2);
+    ctx.fill();
+    rRect(ctx, 29, 10, 4, 8, 2);
+    ctx.fill();
   });
 
-  makePixelCanvas(scene, 'power_speed', 26, 26, (ctx) => {
-    px(ctx, 3, 3, 20, 20, '#7c2d12');
-    px(ctx, 5, 5, 16, 16, '#ea580c');
-    // Lightning bolt
-    px(ctx, 13, 6, 5, 4, '#fef08a');
-    px(ctx, 9, 10, 9, 4, '#f5c542');
-    px(ctx, 8, 14, 5, 6, '#fef08a');
+  makeHDCanvas(scene, 'plat_moving', 100, 22, (ctx) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 22);
+    g.addColorStop(0, '#fde047');
+    g.addColorStop(0.35, '#d97706');
+    g.addColorStop(1, '#78350f');
+    ctx.fillStyle = g;
+    rRect(ctx, 0, 0, 100, 22, 6);
+    ctx.fill();
+    drawGloss(ctx, 0, 0, 100, 22, 6, 0.25);
+    ctx.fillStyle = '#1e293b';
+    [12, 32, 52, 72, 88].forEach((rx) => {
+      ctx.beginPath();
+      ctx.arc(rx, 13, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
   });
 
-  makePixelCanvas(scene, 'power_shield', 26, 26, (ctx) => {
-    px(ctx, 3, 3, 20, 20, '#0f766e');
-    px(ctx, 5, 5, 16, 16, '#14b8a6');
-    px(ctx, 8, 7, 10, 10, '#f4f7fb');
-    px(ctx, 10, 9, 6, 8, '#38bdf8');
-    px(ctx, 12, 11, 2, 4, '#f5c542');
-  });
+  // 10. Glossy Powerup Orbs (30x30)
+  const makePowerOrb = (key, c1, c2, sym) => {
+    makeHDCanvas(scene, key, 30, 30, (ctx) => {
+      const g = ctx.createRadialGradient(11, 10, 3, 15, 15, 14);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, c1);
+      g.addColorStop(1, c2);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(15, 15, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sym, 15, 16);
+    });
+  };
 
-  // 8. Register custom uploaded assets if provided in R&D Asset Manager
+  makePowerOrb('power_jump', '#3b82f6', '#1e3a8a', '▲');
+  makePowerOrb('power_speed', '#f97316', '#9a3412', '⚡');
+  makePowerOrb('power_shield', '#14b8a6', '#0f766e', '✚');
+
+  // 11. Register custom uploaded assets if provided in R&D Asset Manager
   (customAssets || []).forEach((asset) => {
     if (!asset.builtIn && asset.dataUrl && asset.category !== 'audio' && asset.category !== 'music') {
       const texKey = `custom_${asset.id}`;

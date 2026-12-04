@@ -6,8 +6,8 @@ const WORLD_WIDTH = 1280;
 const WORLD_HEIGHT = 540;
 const GROUND_Y = 508;
 
-// Helper so 36x36 interactive objects sit flush on top of a 24px-tall platform centered at platY
-const onPlat = (platY) => platY - 30;
+// 44x44 object sits flush on top of 26px platform centered at platY (top = platY - 13, obj half = 22 -> platY - 35)
+const onPlat = (platY) => platY - 35;
 
 const ENV_LAYOUTS = {
   workshop: {
@@ -18,16 +18,18 @@ const ENV_LAYOUTS = {
       { x: 1040, w: 192, y: 256 }, // High Secret Gift Alcove
     ],
     ladders: [
-      { x: 342, topY: 364, botY: 496 },
-      { x: 400, topY: 324, botY: 496 },
-      { x: 750, topY: 364, botY: 496 },
-      { x: 1020, topY: 244, botY: 376 },
+      { x: 344, topY: 363, botY: 495 },
+      { x: 400, topY: 323, botY: 495 },
+      { x: 748, topY: 363, botY: 495 },
+      { x: 1018, topY: 243, botY: 376 },
     ],
+    springs: [{ x: 695, y: 484 }],
+    checkpoint: { x: 730, y: 468 },
     zones: {
-      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 245, y: onPlat(GROUND_Y) },
-      'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
-      'Right Floor': { x: 920, y: onPlat(GROUND_Y) },
+      'Left Corner': { x: 115, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 255, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 560, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 925, y: onPlat(GROUND_Y) },
       'Left Upper Ledge': { x: 192, y: onPlat(376) },
       'Upper Left Ledge': { x: 192, y: onPlat(376) },
       'Upper Mezzanine': { x: 548, y: onPlat(336) },
@@ -36,22 +38,23 @@ const ENV_LAYOUTS = {
       'Secret Alcove': { x: 1136, y: onPlat(256) },
     },
     collectibles: [
-      { x: 190, y: 334 },
-      { x: 548, y: 294 },
-      { x: 898, y: 334 },
-      { x: 700, y: 468 },
-      { x: 1136, y: 214 },
-      { x: 430, y: 468 },
+      { x: 192, y: 330 },
+      { x: 485, y: 290 },
+      { x: 615, y: 290 },
+      { x: 695, y: 370 }, // Arc above spring!
+      { x: 830, y: 330 },
+      { x: 1136, y: 210 },
     ],
     hazards: [],
     powerups: [
       { type: 'speed', x: 375, y: 472 },
-      { type: 'jump', x: 645, y: 300 },
+      { type: 'jump', x: 640, y: 294 },
     ],
     movingPlatforms: [],
-    drones: [{ x: 540, y: 482, minX: 430, maxX: 740, speed: 75 }],
+    // Patrols open gap between Left Floor (255) and Right Floor (925) - safe from all stations!
+    drones: [{ x: 520, y: 480, minX: 425, maxX: 655, speed: 75 }],
     fragmentPos: { x: 1165, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1136, y: 196 },
+    secretLabelPos: { x: 1136, y: 192 },
   },
 
   yard: {
@@ -62,14 +65,19 @@ const ENV_LAYOUTS = {
       { x: 1050, w: 192, y: 248 }, // Crane Tower Secret Alcove
     ],
     ladders: [
-      { x: 348, topY: 364, botY: 496 },
-      { x: 718, topY: 256, botY: 376 },
-      { x: 750, topY: 364, botY: 496 },
-      { x: 1032, topY: 236, botY: 376 },
+      { x: 348, topY: 363, botY: 495 },
+      { x: 718, topY: 255, botY: 376 },
+      { x: 748, topY: 363, botY: 495 },
+      { x: 1030, topY: 235, botY: 376 },
     ],
+    springs: [
+      { x: 410, y: 484 },
+      { x: 990, y: 352 },
+    ],
+    checkpoint: { x: 745, y: 468 },
     zones: {
-      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
+      'Left Corner': { x: 115, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 215, y: onPlat(GROUND_Y) },
       'Center Floor': { x: 590, y: onPlat(GROUND_Y) },
       'Right Floor': { x: 960, y: onPlat(GROUND_Y) },
       'Left Upper Ledge': { x: 198, y: onPlat(376) },
@@ -80,25 +88,26 @@ const ENV_LAYOUTS = {
       'Secret Alcove': { x: 1146, y: onPlat(248) },
     },
     collectibles: [
-      { x: 198, y: 334 },
-      { x: 500, y: 226 },
-      { x: 635, y: 226 },
-      { x: 898, y: 334 },
-      { x: 1146, y: 206 },
-      { x: 310, y: 468 },
+      { x: 130, y: 330 },
+      { x: 410, y: 340 },
+      { x: 495, y: 220 },
+      { x: 640, y: 220 },
+      { x: 830, y: 330 },
+      { x: 1146, y: 202 },
     ],
-    hazards: [430, 820],
+    hazards: [460, 825],
     powerups: [
-      { type: 'shield', x: 145, y: 342 },
-      { type: 'jump', x: 385, y: 472 },
+      { type: 'shield', x: 265, y: 332 },
+      { type: 'jump', x: 370, y: 472 },
     ],
-    movingPlatforms: [{ x: 385, y: 320, minX: 335, maxX: 435, speed: 65, axis: 'x' }],
+    movingPlatforms: [{ x: 385, y: 318, minX: 335, maxX: 435, speed: 65, axis: 'x' }],
+    // Patrols open walkways clear of stations (590, 686)
     drones: [
-      { x: 580, y: 482, minX: 465, maxX: 785, speed: 105 },
-      { x: 895, y: 350, minX: 785, maxX: 1010, speed: 95 },
+      { x: 330, y: 480, minX: 250, maxX: 425, speed: 95 },
+      { x: 960, y: 480, minX: 870, maxX: 1085, speed: 105 },
     ],
     fragmentPos: { x: 1170, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1146, y: 188 },
+    secretLabelPos: { x: 1146, y: 184 },
   },
 
   dungeon: {
@@ -109,16 +118,18 @@ const ENV_LAYOUTS = {
       { x: 1060, w: 192, y: 244 }, // Underground Blueprint Alcove
     ],
     ladders: [
-      { x: 342, topY: 356, botY: 496 },
-      { x: 434, topY: 292, botY: 496 },
-      { x: 840, topY: 356, botY: 496 },
-      { x: 1042, topY: 232, botY: 368 },
+      { x: 342, topY: 355, botY: 495 },
+      { x: 434, topY: 291, botY: 495 },
+      { x: 838, topY: 355, botY: 495 },
+      { x: 1040, topY: 231, botY: 368 },
     ],
+    springs: [{ x: 385, y: 484 }],
+    checkpoint: { x: 805, y: 468 },
     zones: {
-      'Left Floor': { x: 200, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 190, y: onPlat(GROUND_Y) },
       'Center Floor': { x: 615, y: onPlat(GROUND_Y) },
       'Right Floor': { x: 980, y: onPlat(GROUND_Y) },
-      'Left Platform': { x: 140, y: onPlat(368) },
+      'Left Platform': { x: 135, y: onPlat(368) },
       'Left Upper Ledge': { x: 245, y: onPlat(368) },
       'Upper Left Ledge': { x: 245, y: onPlat(368) },
       'Center Platform': { x: 615, y: onPlat(304) },
@@ -126,25 +137,23 @@ const ENV_LAYOUTS = {
       'Secret Alcove': { x: 1156, y: onPlat(244) },
     },
     collectibles: [
-      { x: 190, y: 326 },
-      { x: 540, y: 262 },
-      { x: 690, y: 262 },
-      { x: 960, y: 326 },
-      { x: 520, y: 468 },
-      { x: 1156, y: 202 },
+      { x: 190, y: 320 },
+      { x: 385, y: 350 },
+      { x: 525, y: 256 },
+      { x: 705, y: 256 },
+      { x: 960, y: 320 },
+      { x: 1156, y: 198 },
     ],
-    hazards: [390],
+    hazards: [460],
     powerups: [
-      { type: 'shield', x: 400, y: 472 },
-      { type: 'speed', x: 615, y: 270 },
+      { type: 'shield', x: 295, y: 472 },
+      { type: 'speed', x: 530, y: 262 },
     ],
-    movingPlatforms: [{ x: 820, y: 330, minY: 260, maxY: 420, speed: 65, axis: 'y' }],
-    drones: [
-      { x: 560, y: 482, minX: 425, maxX: 810, speed: 115 },
-      { x: 615, y: 278, minX: 475, maxX: 755, speed: 95 },
-    ],
+    movingPlatforms: [{ x: 812, y: 330, minY: 258, maxY: 420, speed: 68, axis: 'y' }],
+    // Patrols open center floor clear of Right Floor (980)
+    drones: [{ x: 610, y: 480, minX: 495, maxX: 765, speed: 115 }],
     fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1156, y: 184 },
+    secretLabelPos: { x: 1156, y: 180 },
   },
 
   lab: {
@@ -155,11 +164,13 @@ const ENV_LAYOUTS = {
       { x: 1060, w: 192, y: 236 }, // High R&D Macro Alcove
     ],
     ladders: [
-      { x: 348, topY: 356, botY: 496 },
-      { x: 450, topY: 256, botY: 496 },
-      { x: 830, topY: 344, botY: 496 },
-      { x: 1042, topY: 224, botY: 356 },
+      { x: 348, topY: 355, botY: 495 },
+      { x: 450, topY: 255, botY: 495 },
+      { x: 830, topY: 343, botY: 495 },
+      { x: 1040, topY: 223, botY: 356 },
     ],
+    springs: [{ x: 410, y: 484 }],
+    checkpoint: { x: 745, y: 468 },
     zones: {
       'Left Floor': { x: 190, y: onPlat(GROUND_Y) },
       'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
@@ -173,26 +184,24 @@ const ENV_LAYOUTS = {
       'Secret Alcove': { x: 1156, y: onPlat(236) },
     },
     collectibles: [
-      { x: 198, y: 326 },
-      { x: 598, y: 226 },
-      { x: 978, y: 314 },
-      { x: 700, y: 468 },
-      { x: 1156, y: 194 },
-      { x: 290, y: 468 },
+      { x: 130, y: 320 },
+      { x: 410, y: 340 },
+      { x: 525, y: 222 },
+      { x: 675, y: 222 },
+      { x: 905, y: 310 },
+      { x: 1156, y: 190 },
     ],
-    hazards: [405, 785],
+    hazards: [480, 790],
     powerups: [
-      { type: 'jump', x: 320, y: 472 },
-      { type: 'shield', x: 598, y: 234 },
-      { type: 'speed', x: 910, y: 322 },
+      { type: 'jump', x: 280, y: 472 },
+      { type: 'shield', x: 530, y: 226 },
+      { type: 'speed', x: 905, y: 314 },
     ],
     movingPlatforms: [{ x: 785, y: 305, minX: 735, maxX: 840, speed: 80, axis: 'x' }],
-    drones: [
-      { x: 580, y: 482, minX: 440, maxX: 750, speed: 135 },
-      { x: 960, y: 330, minX: 865, maxX: 1090, speed: 115 },
-    ],
+    // Safe patrol zone between Left Start and Center Audit (600)
+    drones: [{ x: 310, y: 480, minX: 200, maxX: 430, speed: 125 }],
     fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
-    secretLabelPos: { x: 1156, y: 176 },
+    secretLabelPos: { x: 1156, y: 172 },
   },
 
   vault: {
@@ -202,43 +211,49 @@ const ENV_LAYOUTS = {
       { x: 934, w: 256, y: 376 }, // Right Golden Balcony
     ],
     ladders: [
-      { x: 368, topY: 364, botY: 496 },
-      { x: 460, topY: 292, botY: 496 },
-      { x: 820, topY: 292, botY: 496 },
-      { x: 914, topY: 364, botY: 496 },
+      { x: 368, topY: 363, botY: 495 },
+      { x: 460, topY: 291, botY: 495 },
+      { x: 820, topY: 291, botY: 495 },
+      { x: 914, topY: 363, botY: 495 },
     ],
+    springs: [
+      { x: 320, y: 484 },
+      { x: 880, y: 484 },
+    ],
+    checkpoint: { x: 430, y: 468 },
     zones: {
-      'Left Vault Floor': { x: 220, y: onPlat(GROUND_Y) },
-      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
+      'Left Vault Floor': { x: 210, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 210, y: onPlat(GROUND_Y) },
       'Center Floor': { x: 640, y: onPlat(GROUND_Y) },
       'Right Floor': { x: 1020, y: onPlat(GROUND_Y) },
       'Left Upper Ledge': { x: 218, y: onPlat(376) },
-      'Center Platform': { x: 570, y: onPlat(304) },
+      'Center Platform': { x: 560, y: onPlat(304) },
       'Right Platform': { x: 1062, y: onPlat(376) },
       'Right Alcove': { x: 1062, y: onPlat(376) },
       'Secret Alcove': { x: 1062, y: onPlat(376) },
     },
     collectibles: [
-      { x: 218, y: 334 },
-      { x: 560, y: 262 },
-      { x: 720, y: 262 },
-      { x: 1062, y: 334 },
+      { x: 218, y: 330 },
+      { x: 540, y: 258 },
+      { x: 740, y: 258 },
+      { x: 1000, y: 330 },
     ],
     hazards: [],
     powerups: [
-      { type: 'shield', x: 150, y: 342 },
-      { type: 'jump', x: 310, y: 472 },
-      { type: 'speed', x: 980, y: 342 },
+      { type: 'shield', x: 150, y: 332 },
+      { type: 'jump', x: 280, y: 472 },
+      { type: 'speed', x: 980, y: 332 },
     ],
     movingPlatforms: [
-      { x: 415, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
-      { x: 865, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
+      { x: 412, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
+      { x: 868, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
     ],
+    // Safe patrol zones clear of Left Tree (210) and Center Vault (640)
     drones: [
-      { x: 640, y: 482, minX: 450, maxX: 830, speed: 150 },
-      { x: 215, y: 350, minX: 110, maxX: 330, speed: 110 },
+      { x: 420, y: 480, minX: 340, maxX: 525, speed: 130 },
+      { x: 920, y: 480, minX: 760, maxX: 1085, speed: 135 },
     ],
-    fragmentPos: { x: 640, y: onPlat(304) }, // Right atop the Master Vault Pedestal!
+    fragmentPos: { x: 640, y: onPlat(304) },
     secretLabelPos: null,
   },
 };
@@ -266,8 +281,8 @@ export class LevelScene extends Phaser.Scene {
       console.error('LevelScene error:', err);
       this.add
         .text(480, 270, `Scene Error: ${err?.message || err}`, {
-          fontFamily: 'monospace',
-          fontSize: '15px',
+          fontFamily: 'sans-serif',
+          fontSize: '16px',
           color: '#ff7680',
           wordWrap: { width: 880 },
           align: 'center',
@@ -285,7 +300,10 @@ export class LevelScene extends Phaser.Scene {
     this.levelStartTime = Date.now();
     this.collectedCount = 0;
     this.jumpsUsed = 0;
+    this.coyoteUntil = 0;
+    this.jumpBufferUntil = 0;
     this.invulnUntil = 0;
+    this.respawnPos = { x: 70, y: 440 };
     this.powerState = { jumpUntil: 0, speedUntil: 0, hasShield: false };
     this.movingPlats = [];
     this.drones = [];
@@ -294,7 +312,6 @@ export class LevelScene extends Phaser.Scene {
 
     generatePixelTextures(this, content.assets || []);
 
-    // World & Camera
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
@@ -305,27 +322,30 @@ export class LevelScene extends Phaser.Scene {
     this.ladders = [];
     this.buildLevelLayout(this.envId);
 
-    // Moving Platforms
     this.spawnMovingPlatforms(this.layout.movingPlatforms || []);
+    this.spawnSprings(this.layout.springs || []);
+    if (this.layout.checkpoint) {
+      this.spawnCheckpoint(this.layout.checkpoint);
+    }
 
-    // Player Sprite & Safety Shield Ring
+    // Player Hero Sprite + Safety Shield Ring
     const charKey = `player_${player?.characterId || 'holly'}`;
     const texKey = this.textures.exists(charKey) ? charKey : 'player_holly';
-    this.playerSprite = this.physics.add.sprite(70, 440, texKey).setDepth(5);
+    this.playerSprite = this.physics.add.sprite(70, 440, texKey).setDepth(6);
     this.playerSprite.setCollideWorldBounds(true);
-    this.playerSprite.setBounce(0.03);
-    this.playerSprite.body.setSize(22, 34).setOffset(5, 5);
+    this.playerSprite.setBounce(0.02);
+    this.playerSprite.body.setSize(24, 42).setOffset(10, 10);
     this.physics.add.collider(this.playerSprite, this.platforms);
     this.movingPlats.forEach((mp) => {
       this.physics.add.collider(this.playerSprite, mp.sprite);
     });
 
-    this.shieldAura = this.add.circle(70, 440, 24, 0x38bdf8, 0.16).setDepth(4).setVisible(false);
-    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.9);
+    this.shieldAura = this.add.circle(70, 440, 28, 0x38bdf8, 0.18).setDepth(5).setVisible(false);
+    this.shieldAura.setStrokeStyle(3, 0x38bdf8, 0.95);
 
-    this.cameras.main.startFollow(this.playerSprite, true, 0.12, 0.12);
+    this.cameras.main.startFollow(this.playerSprite, true, 0.1, 0.1);
 
-    // Interactive Items (Puzzles, Easter Eggs, Fragment)
+    // Interactive Items, Coins, Powerups, Hazards, Drones
     this.interactives = [];
     this.zoneUsage = {};
     this.spawnLevelInteractives();
@@ -394,151 +414,146 @@ export class LevelScene extends Phaser.Scene {
     this.physics.world.isPaused = paused;
   }
 
+  spawnFloatingText(x, y, text, color = '#fde047') {
+    const label = this.add
+      .text(x, y, text, {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color,
+        stroke: '#0b1426',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(12);
+
+    this.tweens.add({
+      targets: label,
+      y: y - 34,
+      alpha: 0,
+      duration: 950,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy(),
+    });
+  }
+
   drawEnvironmentBackdrop(env) {
     const g = this.add.graphics().setDepth(0);
     const bgColors = {
-      workshop: [0x131d38, 0x261a36],
-      yard: [0x07142b, 0x152c4e],
-      dungeon: [0x0e131f, 0x1b2336],
-      lab: [0x061726, 0x0d2b47],
-      vault: [0x1c112b, 0x331c3d],
+      workshop: [0x172554, 0x3b1d4a],
+      yard: [0x0c1e42, 0x1e40af],
+      dungeon: [0x111827, 0x263147],
+      lab: [0x082f49, 0x0f172a],
+      vault: [0x2e1065, 0x7c2d12],
     };
     const [topC, botC] = bgColors[env] || bgColors.workshop;
     g.fillGradientStyle(topC, topC, botC, botC, 1);
     g.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    // Subtle structural blueprint grid
-    g.lineStyle(1, 0x3b82f6, env === 'lab' ? 0.16 : 0.07);
-    for (let x = 0; x < WORLD_WIDTH; x += 40) {
-      g.lineBetween(x, 0, x, WORLD_HEIGHT);
-    }
-    for (let y = 0; y < WORLD_HEIGHT; y += 40) {
-      g.lineBetween(0, y, WORLD_WIDTH, y);
-    }
+    // Mario-Run style soft rounded rolling hills in background
+    const hillColors = {
+      workshop: [0x1e3a5f, 0x284770],
+      yard: [0x1e3a8a, 0x2563eb],
+      dungeon: [0x1e293b, 0x334155],
+      lab: [0x0c4a6e, 0x0369a1],
+      vault: [0x4c1d95, 0x6d28d9],
+    };
+    const [h1, h2] = hillColors[env] || hillColors.workshop;
+    g.fillStyle(h1, 0.45);
+    g.fillEllipse(200, 500, 420, 210);
+    g.fillEllipse(680, 505, 480, 240);
+    g.fillEllipse(1120, 500, 420, 200);
+    g.fillStyle(h2, 0.35);
+    g.fillEllipse(420, 510, 380, 160);
+    g.fillEllipse(940, 510, 400, 175);
 
     if (env === 'workshop') {
-      // Warm timber dado wall & roof steel trusses
-      g.fillStyle(0x2d1d18, 0.55);
-      g.fillRect(0, 420, WORLD_WIDTH, 88);
-      g.lineStyle(3, 0x78350f, 0.8);
-      g.lineBetween(0, 420, WORLD_WIDTH, 420);
+      // Warm cozy workshop wainscot + bright arched windows + glowing string lights
+      g.fillStyle(0x451a03, 0.45);
+      g.fillRect(0, 424, WORLD_WIDTH, 84);
+      g.lineStyle(3, 0xb45309, 0.8);
+      g.lineBetween(0, 424, WORLD_WIDTH, 424);
 
-      // Steel roof trusses
-      g.lineStyle(3, 0x64748b, 0.55);
-      for (let x = 20; x < WORLD_WIDTH; x += 160) {
-        g.strokeRect(x, 18, 144, 40);
-        g.lineBetween(x, 18, x + 72, 58);
-        g.lineBetween(x + 72, 58, x + 144, 18);
-      }
-
-      // Festive string lights under trusses
-      const bulbColors = [0xff4757, 0x2ed573, 0xf5c542, 0x70a1ff];
-      for (let x = 35, i = 0; x < WORLD_WIDTH; x += 48, i++) {
-        g.fillStyle(bulbColors[i % 4], 0.9);
-        g.fillCircle(x, 66 + (i % 2) * 5, 4);
-      }
-
-      // Cozy snowy arched workshop windows
       for (let x = 130; x < WORLD_WIDTH; x += 320) {
-        g.fillStyle(0x0b162c, 0.9);
-        g.fillRect(x, 105, 86, 105);
-        g.fillStyle(0xfef08a, 0.16);
-        g.fillRect(x + 6, 111, 74, 93);
-        g.lineStyle(3, 0x92400e, 0.9);
-        g.strokeRect(x, 105, 86, 105);
-        g.lineBetween(x + 43, 105, x + 43, 210);
-        g.lineBetween(x, 155, x + 86, 155);
+        g.fillStyle(0x0f172a, 0.75);
+        g.fillRoundedRect(x, 96, 92, 114, 14);
+        g.fillStyle(0xfef08a, 0.24);
+        g.fillRoundedRect(x + 7, 103, 78, 100, 10);
+        g.lineStyle(4, 0xb45309, 0.95);
+        g.strokeRoundedRect(x, 96, 92, 114, 14);
       }
 
-      // Decorative workshop Christmas tree in background
-      this.add.image(715, 478, 'obj_christmas_tree').setScale(1.6).setAlpha(0.7).setDepth(1);
+      const bulbColors = [0xef4444, 0x22c55e, 0xfbbf24, 0x38bdf8];
+      for (let x = 35, i = 0; x < WORLD_WIDTH; x += 46, i++) {
+        g.fillStyle(bulbColors[i % 4], 0.95);
+        g.fillCircle(x, 42 + (i % 2) * 8, 5);
+      }
+
+      this.add.image(715, 466, 'obj_christmas_tree').setScale(1.7).setAlpha(0.85).setDepth(1);
     } else if (env === 'yard') {
-      // Starry Arctic night & crescent moon
-      g.fillStyle(0xfef9c3, 0.9);
-      g.fillCircle(1040, 88, 28);
-      g.fillStyle(0x09162e, 1);
-      g.fillCircle(1052, 82, 24);
-      for (let i = 0; i < 40; i++) {
-        g.fillStyle(0xffffff, 0.65);
-        g.fillRect((i * 197) % WORLD_WIDTH, 18 + ((i * 89) % 170), 2, 2);
+      // Bright Arctic Moon, Snow Peaks & Overhead Yellow Crane
+      g.fillStyle(0xfef08a, 0.95);
+      g.fillCircle(1040, 86, 30);
+      g.fillStyle(topC, 1);
+      g.fillCircle(1053, 78, 25);
+      for (let i = 0; i < 48; i++) {
+        g.fillStyle(0xffffff, 0.8);
+        g.fillCircle((i * 197) % WORLD_WIDTH, 18 + ((i * 89) % 180), i % 3 === 0 ? 2 : 1.3);
       }
-      // Snow mountains
-      g.fillStyle(0x1e3a5f, 0.72);
-      g.fillTriangle(40, 496, 260, 210, 480, 496);
-      g.fillTriangle(380, 496, 650, 165, 920, 496);
-      g.fillTriangle(780, 496, 1040, 220, 1280, 496);
-      // Snow caps
-      g.fillStyle(0xe2e8f0, 0.65);
-      g.fillTriangle(260, 210, 210, 275, 310, 275);
-      g.fillTriangle(650, 165, 595, 235, 705, 235);
-      // Overhead steel gantry crane girder
-      g.fillStyle(0xd97706, 0.8);
-      g.fillRect(70, 52, 1140, 24);
+      g.fillStyle(0xd97706, 0.9);
+      g.fillRoundedRect(60, 46, 1160, 26, 8);
       g.fillStyle(0x475569, 0.85);
-      g.fillRect(120, 52, 20, 444);
-      g.fillRect(1140, 52, 20, 444);
+      g.fillRect(110, 56, 22, 440);
+      g.fillRect(1148, 56, 22, 440);
     } else if (env === 'dungeon') {
-      // Underground stone arches, riveted steel columns & warm torches
       for (let x = 70; x < WORLD_WIDTH; x += 260) {
-        g.fillStyle(0x1e293b, 0.88);
-        g.fillRect(x, 30, 34, 466);
-        g.fillStyle(0x334155, 0.9);
-        g.fillRect(x - 10, 30, 54, 18);
-        // Torch sconce
-        g.fillStyle(0x78350f, 1);
-        g.fillRect(x + 44, 175, 8, 18);
-        g.fillStyle(0xf59e0b, 0.85);
-        g.fillCircle(x + 48, 168, 9);
-        g.fillStyle(0xfef08a, 0.9);
-        g.fillCircle(x + 48, 168, 4);
+        g.fillStyle(0x1e293b, 0.9);
+        g.fillRoundedRect(x, 28, 36, 468, 6);
+        g.fillStyle(0xf59e0b, 0.9);
+        g.fillCircle(x + 48, 165, 10);
+        g.fillStyle(0xfef08a, 1);
+        g.fillCircle(x + 48, 165, 5);
       }
-      // Blueprint wall murals
-      g.lineStyle(2, 0x38bdf8, 0.35);
-      g.strokeRect(520, 100, 180, 100);
-      g.lineBetween(535, 175, 685, 125);
-      g.lineBetween(535, 125, 685, 175);
+      g.lineStyle(2, 0x38bdf8, 0.4);
+      g.strokeRoundedRect(510, 96, 190, 104, 10);
     } else if (env === 'lab') {
-      // Server cabinets, cyan holo blueprint sleigh & blinking status LEDs
       for (let x = 100; x < WORLD_WIDTH; x += 290) {
-        g.fillStyle(0x0f172a, 0.95);
-        g.fillRect(x, 120, 68, 170);
-        g.lineStyle(2, 0x0284c7, 0.65);
-        g.strokeRect(x, 120, 68, 170);
-        g.fillStyle(0x38bdf8, 0.55);
-        g.fillRect(x + 10, 136, 48, 12);
-        g.fillStyle(0x22c55e, 0.75);
-        g.fillRect(x + 12, 162, 12, 6);
-        g.fillStyle(0xf5c542, 0.75);
-        g.fillRect(x + 30, 162, 12, 6);
+        g.fillStyle(0x0f172a, 0.92);
+        g.fillRoundedRect(x, 116, 72, 174, 10);
+        g.lineStyle(2, 0x38bdf8, 0.7);
+        g.strokeRoundedRect(x, 116, 72, 174, 10);
+        g.fillStyle(0x38bdf8, 0.65);
+        g.fillRoundedRect(x + 12, 134, 48, 14, 4);
+        g.fillStyle(0x22c55e, 0.9);
+        g.fillCircle(x + 20, 166, 4);
+        g.fillStyle(0xfbbf24, 0.9);
+        g.fillCircle(x + 36, 166, 4);
       }
-      // Central Holographic Blueprint Display
-      g.fillStyle(0x082f49, 0.55);
-      g.fillRect(490, 72, 240, 118);
-      g.lineStyle(2, 0x38bdf8, 0.75);
-      g.strokeRect(490, 72, 240, 118);
+      g.fillStyle(0x082f49, 0.65);
+      g.fillRoundedRect(490, 68, 240, 120, 12);
+      g.lineStyle(2, 0x38bdf8, 0.85);
+      g.strokeRoundedRect(490, 68, 240, 120, 12);
       this.add
-        .text(610, 130, 'R&D HOLO-MODEL\nCHECK: ACTIVE', {
-          fontFamily: 'monospace',
-          fontSize: '12px',
+        .text(610, 128, 'R&D HOLO-MODEL\nCHECK: ACTIVE', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '14px',
+          fontStyle: 'bold',
           color: '#7dd3fc',
           align: 'center',
         })
         .setOrigin(0.5)
         .setDepth(1);
     } else if (env === 'vault') {
-      // Golden Christmas Vault pillars, royal arch & master blueprint seal
       for (let x = 80; x < WORLD_WIDTH; x += 270) {
-        g.fillStyle(0x78350f, 0.75);
-        g.fillRect(x, 40, 32, 456);
-        g.fillStyle(0xf5c542, 0.6);
-        g.fillRect(x - 6, 40, 44, 14);
+        g.fillStyle(0x92400e, 0.8);
+        g.fillRoundedRect(x, 38, 34, 458, 8);
+        g.fillStyle(0xfde047, 0.85);
+        g.fillRoundedRect(x - 6, 38, 46, 14, 5);
       }
-      g.lineStyle(5, 0xf5c542, 0.45);
-      g.strokeCircle(640, 175, 108);
-      g.lineStyle(2, 0xfef08a, 0.4);
-      g.strokeCircle(640, 175, 84);
-      g.fillStyle(0xf5c542, 0.08);
-      g.fillCircle(640, 175, 108);
+      g.lineStyle(6, 0xfde047, 0.55);
+      g.strokeCircle(640, 175, 112);
+      g.fillStyle(0xfbbf24, 0.12);
+      g.fillCircle(640, 175, 112);
     }
   }
 
@@ -549,7 +564,6 @@ export class LevelScene extends Phaser.Scene {
       const tile = this.platforms.create(xStart + i * 64 + 32, y, tex).setDepth(2);
       tile.refreshBody();
       if (isOneWay && tile.body) {
-        // One-way platform: solid on top, passable when climbing ladder or jumping up from below!
         tile.body.checkCollision.down = false;
         tile.body.checkCollision.left = false;
         tile.body.checkCollision.right = false;
@@ -561,34 +575,81 @@ export class LevelScene extends Phaser.Scene {
     for (let y = topY; y < botY; y += 32) {
       this.add.image(x, y + 16, 'ladder_tile').setDepth(2);
     }
-    // Extend climbable hitbox slightly above topY so player steps smoothly onto the platform top
-    this.ladders.push(new Phaser.Geom.Rectangle(x - 20, topY - 26, 40, botY - topY + 34));
+    this.ladders.push(new Phaser.Geom.Rectangle(x - 22, topY - 28, 44, botY - topY + 38));
   }
 
   buildLevelLayout(env) {
-    // Solid ground floor
     this.addPlatformStrip(0, WORLD_WIDTH, GROUND_Y, env, false);
-
-    // Environment-specific one-way platforms & edge ladders
     for (const p of this.layout.platforms) {
       this.addPlatformStrip(p.x, p.w, p.y, env, true);
     }
     for (const l of this.layout.ladders) {
       this.addLadder(l.x, l.topY, l.botY);
     }
-
     if (this.layout.secretLabelPos) {
       this.add
         .text(this.layout.secretLabelPos.x, this.layout.secretLabelPos.y, '★ SECRET ALCOVE', {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#f5c542',
-          backgroundColor: '#081224',
-          padding: { x: 4, y: 2 },
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          color: '#fde047',
+          backgroundColor: 'rgba(11,20,38,0.85)',
+          padding: { x: 6, y: 3 },
         })
         .setOrigin(0.5)
         .setDepth(2);
     }
+  }
+
+  spawnSprings(spots) {
+    this.springGroup = this.physics.add.staticGroup();
+    spots.forEach((s) => {
+      const pad = this.springGroup.create(s.x, s.y, 'spring_pad').setDepth(3);
+      pad.refreshBody();
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.springGroup, (_pl, pad) => {
+      if (this.playerSprite.body.velocity.y >= -50) {
+        this.playerSprite.setVelocityY(-650);
+        this.jumpsUsed = 1;
+        audioEngine.playSfx('spring');
+        this.spawnFloatingText(pad.x, pad.y - 24, 'BOING! 🚀', '#fde047');
+        this.tweens.add({
+          targets: pad,
+          scaleY: 0.65,
+          duration: 90,
+          yoyo: true,
+        });
+      }
+    });
+  }
+
+  spawnCheckpoint(cp) {
+    const flag = this.physics.add.staticSprite(cp.x, cp.y, 'checkpoint_flag').setDepth(3);
+    flag.refreshBody();
+    let activated = false;
+    const tag = this.add
+      .text(cp.x, cp.y - 36, 'CHECKPOINT', {
+        fontFamily: 'Nunito, sans-serif',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#e2e8f0',
+        backgroundColor: 'rgba(11,20,38,0.8)',
+        padding: { x: 4, y: 2 },
+      })
+      .setOrigin(0.5)
+      .setDepth(4);
+
+    this.physics.add.overlap(this.playerSprite, flag, () => {
+      if (activated) return;
+      activated = true;
+      this.respawnPos = { x: cp.x, y: cp.y - 16 };
+      flag.setTint(0x4ade80);
+      tag.setText('✓ CHECKPOINT!');
+      tag.setColor('#6ef0a5');
+      audioEngine.playSfx('success');
+      this.spawnFloatingText(cp.x, cp.y - 48, 'CHECKPOINT SAVED! 🚩', '#6ef0a5');
+    });
   }
 
   allocatePosition(zoneName) {
@@ -597,8 +658,7 @@ export class LevelScene extends Phaser.Scene {
       this.layout.zones['Center Floor'] || { x: 640, y: onPlat(GROUND_Y) };
     const count = this.zoneUsage[zoneName] || 0;
     this.zoneUsage[zoneName] = count + 1;
-    // Generous 96px horizontal offset so badges never overlap
-    const offset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.ceil(count / 2) * 96;
+    const offset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.ceil(count / 2) * 98;
     return {
       x: Phaser.Math.Clamp(base.x + offset, 65, WORLD_WIDTH - 65),
       y: base.y,
@@ -610,138 +670,132 @@ export class LevelScene extends Phaser.Scene {
     const puzzles = (this.contentData.puzzles || []).filter((p) => p.active && p.levelId === lvlId);
     const eggs = (this.contentData.easterEggs || []).filter((e) => e.active && e.levelId === lvlId);
 
-    // Spawn Puzzle Stations
-    puzzles.forEach((puz) => {
-      const pos = this.allocatePosition(puz.zone || 'Center Floor');
-      const spriteKey = `obj_${puz.objectType || 'terminal'}`;
+    const makeInteractiveItem = (kind, data, pos, texKey, badgeText, badgeColor) => {
       const sprite = this.add
-        .sprite(pos.x, pos.y, this.textures.exists(spriteKey) ? spriteKey : 'obj_terminal')
-        .setDepth(3);
+        .sprite(pos.x, pos.y, this.textures.exists(texKey) ? texKey : 'obj_terminal')
+        .setDepth(3)
+        .setInteractive({ useHandCursor: true });
 
-      const solved = this.playerProfile.progress.solvedPuzzles.includes(puz.id);
       const badge = this.add
-        .text(pos.x, pos.y - 30, solved ? '✓ SOLVED' : puz.isGatekeeper ? '★ MAIN PUZZLE' : '? PUZZLE', {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          backgroundColor: '#081224',
-          color: solved ? '#6ef0a5' : '#f5c542',
-          padding: { x: 5, y: 2 },
+        .text(pos.x, pos.y - 34, badgeText, {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '12px',
+          fontStyle: 'bold',
+          backgroundColor: 'rgba(11,20,38,0.9)',
+          color: badgeColor,
+          padding: { x: 7, y: 3 },
         })
         .setOrigin(0.5)
         .setDepth(4);
 
-      this.interactives.push({
-        kind: 'puzzle',
-        data: puz,
-        sprite,
-        badge,
-        x: pos.x,
-        y: pos.y,
+      const item = { kind, data, sprite, badge, x: pos.x, y: pos.y };
+      sprite.on('pointerdown', () => {
+        if (this.isModalPaused) return;
+        const d = Phaser.Math.Distance.Between(this.playerSprite.x, this.playerSprite.y, pos.x, pos.y);
+        if (d <= 130) {
+          this.nearestInteractive = item;
+          this.triggerNearestInteraction();
+        } else {
+          this.spawnFloatingText(pos.x, pos.y - 52, 'Walk closer to open!', '#fde047');
+        }
       });
+
+      this.interactives.push(item);
+      return item;
+    };
+
+    puzzles.forEach((puz) => {
+      const pos = this.allocatePosition(puz.zone || 'Center Floor');
+      const solved = this.playerProfile.progress.solvedPuzzles.includes(puz.id);
+      makeInteractiveItem(
+        'puzzle',
+        puz,
+        pos,
+        `obj_${puz.objectType || 'terminal'}`,
+        solved ? '✓ SOLVED' : puz.isGatekeeper ? '★ MAIN PUZZLE' : '? PUZZLE',
+        solved ? '#6ef0a5' : '#fde047'
+      );
     });
 
-    // Spawn Easter Eggs
     eggs.forEach((egg) => {
       const pos = this.allocatePosition(egg.zone || 'Left Upper Ledge');
-      const spriteKey = `obj_${egg.hiddenObject || 'gift_box'}`;
-      const sprite = this.add
-        .sprite(pos.x, pos.y, this.textures.exists(spriteKey) ? spriteKey : 'obj_gift_box')
-        .setDepth(3);
-
       const found = this.playerProfile.progress.discoveredEggs.includes(egg.id);
       const labelColor =
-        egg.category === 'progression' ? '#38bdf8' : egg.category === 'developer' ? '#c084fc' : '#f5c542';
-      const badge = this.add
-        .text(
-          pos.x,
-          pos.y - 30,
-          found ? '✓ FOUND' : egg.category === 'progression' ? '🔑 CLUE' : '🥚 SECRET',
-          {
-            fontFamily: 'monospace',
-            fontSize: '11px',
-            backgroundColor: '#081224',
-            color: found ? '#6ef0a5' : labelColor,
-            padding: { x: 5, y: 2 },
-          }
-        )
-        .setOrigin(0.5)
-        .setDepth(4);
-
-      this.interactives.push({
-        kind: 'egg',
-        data: egg,
-        sprite,
-        badge,
-        x: pos.x,
-        y: pos.y,
-      });
+        egg.category === 'progression' ? '#38bdf8' : egg.category === 'developer' ? '#d8b4fe' : '#fde047';
+      makeInteractiveItem(
+        'egg',
+        egg,
+        pos,
+        `obj_${egg.hiddenObject || 'gift_box'}`,
+        found ? '✓ FOUND' : egg.category === 'progression' ? '🔑 CLUE' : '🥚 SECRET',
+        found ? '#6ef0a5' : labelColor
+      );
     });
 
-    // Spawn Blueprint Fragment Exit Pedestal
     const fragPos = this.layout.fragmentPos || { x: 1165, y: onPlat(GROUND_Y) };
-    this.fragmentSprite = this.add.sprite(fragPos.x, fragPos.y, 'blueprint_fragment').setDepth(4);
-    this.fragmentBadge = this.add
-      .text(fragPos.x, fragPos.y - 32, 'BLUEPRINT FRAGMENT', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        backgroundColor: '#081224',
-        color: '#f5c542',
-        padding: { x: 5, y: 2 },
-      })
-      .setOrigin(0.5)
-      .setDepth(5);
+    const fragItem = makeInteractiveItem(
+      'fragment',
+      { id: `frag-${lvlId}`, name: this.levelData.fragmentName },
+      fragPos,
+      'blueprint_fragment',
+      'BLUEPRINT FRAGMENT',
+      '#fde047'
+    );
+    this.fragmentSprite = fragItem.sprite;
+    this.fragmentBadge = fragItem.badge;
+    this.fragmentSprite.setDepth(4);
+    this.fragmentBadge.setDepth(5);
 
     this.tweens.add({
       targets: this.fragmentSprite,
-      y: fragPos.y - 7,
+      y: fragPos.y - 8,
       duration: 900,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
-    });
-
-    this.interactives.push({
-      kind: 'fragment',
-      data: { id: `frag-${lvlId}`, name: this.levelData.fragmentName },
-      sprite: this.fragmentSprite,
-      badge: this.fragmentBadge,
-      x: fragPos.x,
-      y: fragPos.y,
     });
   }
 
   spawnCollectibles(count) {
     this.collectibleGroup = this.physics.add.group({ allowGravity: false });
     const spots = this.layout.collectibles || [];
-    for (let i = 0; i < Math.min(count, spots.length); i++) {
+    const targetCount = Math.min(count, spots.length);
+
+    for (let i = 0; i < targetCount; i++) {
       const s = spots[i];
       const item = this.collectibleGroup.create(s.x, s.y, 'collectible_steel').setDepth(3);
       this.tweens.add({
         targets: item,
-        y: s.y - 6,
-        duration: 750 + i * 80,
+        y: s.y - 7,
+        scaleX: 0.85,
+        duration: 650 + i * 70,
         yoyo: true,
         repeat: -1,
       });
     }
 
-    const targetCount = Math.min(count, spots.length);
     this.physics.add.overlap(this.playerSprite, this.collectibleGroup, (_player, item) => {
+      const ix = item.x;
+      const iy = item.y;
       item.destroy();
       this.collectedCount += 1;
       audioEngine.playSfx('collect');
       let bonus = 25;
-      let msg = 'Steel component collected! +25 XP';
+      let msg = 'Star Bolt collected! +25 XP';
       if (targetCount > 0 && this.collectedCount === targetCount) {
         bonus += 100;
-        msg = 'All steel components collected! +125 XP Collector Bonus!';
+        msg = 'All Star Bolts collected! +125 XP Collector Bonus!';
         audioEngine.playSfx('powerup');
+        this.spawnFloatingText(ix, iy - 16, 'ALL COINS! +125 XP 🌟', '#6ef0a5');
+      } else {
+        this.spawnFloatingText(ix, iy - 12, '+25 XP ★', '#fde047');
       }
-      this.playerProfile.progress.score += bonus;
-      this.notifyHud();
       if (this.callbacks.onScoreDelta) {
         this.callbacks.onScoreDelta(bonus, msg);
+      } else {
+        this.playerProfile.progress.score += bonus;
       }
+      this.notifyHud();
     });
   }
 
@@ -778,12 +832,13 @@ export class LevelScene extends Phaser.Scene {
       const sprite = this.powerupGroup.create(p.x, p.y, `power_${p.type}`).setDepth(4);
       sprite.setData('powerType', p.type);
       const tag = this.add
-        .text(p.x, p.y - 22, labels[p.type] || 'POWERUP', {
-          fontFamily: 'monospace',
-          fontSize: '10px',
-          backgroundColor: '#081224',
-          color: '#38bdf8',
-          padding: { x: 4, y: 1 },
+        .text(p.x, p.y - 24, labels[p.type] || 'POWERUP', {
+          fontFamily: 'Nunito, sans-serif',
+          fontSize: '11px',
+          fontStyle: 'bold',
+          backgroundColor: 'rgba(11,20,38,0.88)',
+          color: '#7dd3fc',
+          padding: { x: 5, y: 2 },
         })
         .setOrigin(0.5)
         .setDepth(4);
@@ -791,8 +846,8 @@ export class LevelScene extends Phaser.Scene {
 
       this.tweens.add({
         targets: [sprite, tag],
-        y: `-=6`,
-        duration: 850 + idx * 90,
+        y: `-=7`,
+        duration: 820 + idx * 90,
         yoyo: true,
         repeat: -1,
       });
@@ -801,6 +856,8 @@ export class LevelScene extends Phaser.Scene {
     this.physics.add.overlap(this.playerSprite, this.powerupGroup, (_player, item) => {
       const pType = item.getData('powerType');
       const tag = item.getData('tag');
+      const ix = item.x;
+      const iy = item.y;
       if (tag) tag.destroy();
       item.destroy();
 
@@ -809,12 +866,15 @@ export class LevelScene extends Phaser.Scene {
 
       if (pType === 'jump') {
         this.powerState.jumpUntil = now + 22000;
+        this.spawnFloatingText(ix, iy - 16, '2x JUMP! 🪽', '#7dd3fc');
         this.callbacks.onToast?.('🪽 Rocket Boots active (22s)! Press Space mid-air to Double Jump!');
       } else if (pType === 'speed') {
         this.powerState.speedUntil = now + 18000;
+        this.spawnFloatingText(ix, iy - 16, 'TURBO SPEED! ⚡', '#fb923c');
         this.callbacks.onToast?.('⚡ North Pole Turbo Cocoa active (18s)! Super Speed!');
       } else if (pType === 'shield') {
         this.powerState.hasShield = true;
+        this.spawnFloatingText(ix, iy - 16, 'SHIELD ON! 🛡️', '#5eead4');
         this.callbacks.onToast?.('🛡️ Hard-Hat Safety Shield equipped! Blocks 1 hazard hit!');
       }
       this.notifyHud();
@@ -824,7 +884,7 @@ export class LevelScene extends Phaser.Scene {
   spawnHazards(spots) {
     this.hazardsGroup = this.physics.add.staticGroup();
     spots.forEach((x) => {
-      const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_spark').setDepth(3);
+      const hz = this.hazardsGroup.create(x, GROUND_Y - 24, 'hazard_spark').setDepth(3);
       hz.refreshBody();
     });
 
@@ -837,7 +897,7 @@ export class LevelScene extends Phaser.Scene {
     this.droneGroup = this.physics.add.group({ allowGravity: false });
     configs.forEach((cfg) => {
       const sp = this.droneGroup.create(cfg.x, cfg.y, 'hazard_drone').setDepth(4);
-      sp.body.setSize(22, 18).setOffset(3, 3);
+      sp.body.setSize(24, 20).setOffset(5, 4);
       this.drones.push({
         sprite: sp,
         minX: cfg.minX,
@@ -848,7 +908,7 @@ export class LevelScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.playerSprite, this.droneGroup, () => {
-      this.handleHazardHit('Hit by a patrolling arc drone!');
+      this.handleHazardHit('Bumped into a patrolling arc drone!');
     });
   }
 
@@ -861,6 +921,7 @@ export class LevelScene extends Phaser.Scene {
       this.invulnUntil = now + 2200;
       audioEngine.playSfx('shieldBreak');
       this.cameras.main.flash(180, 56, 189, 248);
+      this.spawnFloatingText(this.playerSprite.x, this.playerSprite.y - 26, 'SHIELD SAVED YOU! 🛡️', '#7dd3fc');
       this.callbacks.onToast?.('🛡️ Safety Shield absorbed the hit! (2s protection)');
       this.notifyHud();
       return;
@@ -868,27 +929,26 @@ export class LevelScene extends Phaser.Scene {
 
     this.invulnUntil = now + 1800;
     audioEngine.playSfx('error');
-    this.playerSprite.setPosition(70, 440);
+    this.playerSprite.setPosition(this.respawnPos.x, this.respawnPos.y);
     this.playerSprite.setVelocity(0, 0);
-    this.cameras.main.shake(150, 0.007);
-    this.callbacks.onToast?.(`${reason} Safe respawn — unlimited retries!`);
+    this.cameras.main.shake(150, 0.006);
+    this.callbacks.onToast?.(`${reason} Returned to safe checkpoint — unlimited retries!`);
   }
 
   createAmbientParticles(env) {
-    const color = env === 'vault' ? 0xf5c542 : env === 'lab' ? 0x38bdf8 : 0xf4f7fb;
+    const color = env === 'vault' ? 0xfde047 : env === 'lab' ? 0x38bdf8 : 0xffffff;
     this.snowParticles = [];
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 40; i++) {
       const dot = this.add
-        .rectangle(
+        .circle(
           Phaser.Math.Between(0, WORLD_WIDTH),
           Phaser.Math.Between(0, WORLD_HEIGHT),
-          3,
-          3,
+          Phaser.Math.FloatBetween(1.5, 3),
           color,
-          0.55
+          0.6
         )
         .setDepth(2);
-      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(18, 46) });
+      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(18, 44) });
     }
   }
 
@@ -903,11 +963,11 @@ export class LevelScene extends Phaser.Scene {
   updateFragmentState() {
     if (!this.fragmentSprite || !this.fragmentBadge) return;
     const unlocked = this.isLevelGateSatisfied();
-    this.fragmentSprite.setAlpha(unlocked ? 1 : 0.42);
+    this.fragmentSprite.setAlpha(unlocked ? 1 : 0.45);
     this.fragmentBadge.setText(
       unlocked ? '★ COLLECT FRAGMENT [E]' : '🔒 SOLVE MAIN PUZZLE FIRST'
     );
-    this.fragmentBadge.setColor(unlocked ? '#6ef0a5' : '#fbbf24');
+    this.fragmentBadge.setColor(unlocked ? '#6ef0a5' : '#fde047');
   }
 
   refreshInteractiveBadges() {
@@ -915,7 +975,7 @@ export class LevelScene extends Phaser.Scene {
       if (item.kind === 'puzzle') {
         const solved = this.playerProfile.progress.solvedPuzzles.includes(item.data.id);
         item.badge.setText(solved ? '✓ SOLVED' : item.data.isGatekeeper ? '★ MAIN PUZZLE' : '? PUZZLE');
-        item.badge.setColor(solved ? '#6ef0a5' : '#f5c542');
+        item.badge.setColor(solved ? '#6ef0a5' : '#fde047');
       } else if (item.kind === 'egg') {
         const found = this.playerProfile.progress.discoveredEggs.includes(item.data.id);
         if (found) {
@@ -990,7 +1050,6 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    // Update Moving Platforms and carry player smoothly when standing on top
     for (const mp of this.movingPlats) {
       mp.prevX = mp.sprite.x;
       mp.prevY = mp.sprite.y;
@@ -1015,7 +1074,6 @@ export class LevelScene extends Phaser.Scene {
       }
       mp.sprite.body.updateFromGameObject();
 
-      // Carry player if resting on top of this moving platform
       const pb = this.playerSprite.body;
       const mb = mp.sprite.body;
       const onThisPlat =
@@ -1029,7 +1087,6 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    // Update Patrolling Spark / Security Drones
     for (const d of this.drones) {
       d.sprite.x += d.speed * d.dir * dt;
       if (d.sprite.x >= d.maxX) {
@@ -1052,23 +1109,29 @@ export class LevelScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
 
+    if (spaceJump || upJump) {
+      this.jumpBufferUntil = now + 115;
+    }
+
     const hasTurbo = this.powerState.speedUntil > now;
     const hasDoubleJump = this.powerState.jumpUntil > now;
-    const speed = hasTurbo ? 365 : 250;
+    const speed = hasTurbo ? 370 : 255;
 
     if (moveLeft) {
       this.playerSprite.setVelocityX(-speed);
       this.playerSprite.setFlipX(true);
+      this.playerSprite.setRotation(-0.06);
     } else if (moveRight) {
       this.playerSprite.setVelocityX(speed);
       this.playerSprite.setFlipX(false);
+      this.playerSprite.setRotation(0.06);
     } else {
       this.playerSprite.setVelocityX(0);
+      this.playerSprite.setRotation(0);
     }
 
-    // Visual feedback for Turbo & Invulnerability
     if (now < this.invulnUntil) {
-      this.playerSprite.setAlpha(Math.floor(now / 90) % 2 === 0 ? 0.4 : 1);
+      this.playerSprite.setAlpha(Math.floor(now / 90) % 2 === 0 ? 0.45 : 1);
     } else {
       this.playerSprite.setAlpha(1);
     }
@@ -1087,13 +1150,16 @@ export class LevelScene extends Phaser.Scene {
 
     if (onGround || onLadder) {
       this.jumpsUsed = 0;
+      this.coyoteUntil = now + 110;
     }
 
     const maxJumps = hasDoubleJump ? 2 : 1;
-    const jumpPower = hasDoubleJump ? -495 : -465;
+    const jumpPower = hasDoubleJump ? -500 : -475;
+    const wantsJump = now <= this.jumpBufferUntil;
 
     if (onLadder) {
       if (spaceJump) {
+        this.jumpBufferUntil = 0;
         this.playerSprite.body.allowGravity = true;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed = 1;
@@ -1101,10 +1167,10 @@ export class LevelScene extends Phaser.Scene {
         this.touchState.jump = false;
       } else if (moveUp) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(-210);
+        this.playerSprite.setVelocityY(-215);
       } else if (moveDown) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(210);
+        this.playerSprite.setVelocityY(215);
       } else if (!onGround) {
         this.playerSprite.body.allowGravity = false;
         this.playerSprite.setVelocityY(0);
@@ -1113,7 +1179,10 @@ export class LevelScene extends Phaser.Scene {
       }
     } else {
       this.playerSprite.body.allowGravity = true;
-      if ((spaceJump || upJump) && this.jumpsUsed < maxJumps) {
+      const canFirstJump = this.jumpsUsed === 0 && (onGround || now <= this.coyoteUntil);
+      const canDoubleJump = hasDoubleJump && this.jumpsUsed === 1 && (spaceJump || upJump);
+      if ((wantsJump && canFirstJump) || canDoubleJump) {
+        this.jumpBufferUntil = 0;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed += 1;
         audioEngine.playSfx(this.jumpsUsed === 2 ? 'powerup' : 'jump');
@@ -1123,7 +1192,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Nearest Interactive Detection
     let closest = null;
-    let bestDist = 72;
+    let bestDist = 78;
     for (const item of this.interactives) {
       const dist = Phaser.Math.Distance.Between(
         this.playerSprite.x,

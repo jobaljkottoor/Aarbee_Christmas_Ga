@@ -94,6 +94,14 @@ class PlayerStore {
     return stamped;
   }
 
+  addScore(playerId, delta) {
+    const player = this.getPlayerById(playerId);
+    if (!player) return null;
+    player.progress.score = Math.max(0, (player.progress.score || 0) + Number(delta || 0));
+    this.evaluateAchievements(player, { achievements: [] });
+    return this.updatePlayer(player);
+  }
+
   deletePlayer(playerId) {
     const all = this.getAllPlayers().filter((p) => p.playerId !== playerId);
     this.saveAllPlayers(all);

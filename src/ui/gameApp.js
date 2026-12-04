@@ -220,7 +220,7 @@ export class GameApp {
     return `
       <section class="pixel-panel landing-hero">
         <div>
-          <span class="hero-badge">16-BIT CHRISTMAS STEEL DETAILING ADVENTURE</span>
+          <span class="hero-badge">64-BIT CHRISTMAS RUN &amp; DETAILING ADVENTURE</span>
           <h1 class="hero-title">${escapeHtml(content.settings?.gameTitle || "SANTA'S STEEL HUNT")}</h1>
           <p class="hero-subtitle">${escapeHtml(content.settings?.gameSubtitle || 'THE LOST CHRISTMAS BLUEPRINT')}</p>
           <p style="font-size:15px;line-height:1.6;color:#dbeafe;">
@@ -636,8 +636,9 @@ export class GameApp {
             }
           }
         },
-        onScoreDelta: (_delta, msg) => {
-          playerStore.updatePlayer(player);
+        onScoreDelta: (delta, msg) => {
+          const updated = playerStore.addScore(player.playerId, delta);
+          if (updated) player.progress = updated.progress;
           showToast(msg, 'success');
         },
         onToast: (msg) => showToast(msg, 'info'),
@@ -878,7 +879,7 @@ export class GameApp {
           <div class="hero-badge">OFFICIAL HOLIDAY ENGINEERING CERTIFICATE</div>
           <h1 class="pixel-heading" style="font-size:20px;margin:10px 0;">SANTA'S STEEL HUNT</h1>
           <p style="font-size:15px;color:#bfd7f2;">This certifies that</p>
-          <div style="font-family:'Press Start 2P',monospace;font-size:18px;color:#f5c542;margin:10px 0;">
+          <div style="font-family:'Fredoka','Nunito',sans-serif;font-size:28px;font-weight:700;color:#fde047;margin:10px 0;">
             ${escapeHtml(player.nickname)}
           </div>
           <div style="font-size:12px;color:#93c5fd;margin-bottom:16px;">

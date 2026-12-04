@@ -17,8 +17,9 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
     parent: parentElement,
     width: 960,
     height: 540,
-    backgroundColor: '#060c18',
-    pixelArt: true,
+    backgroundColor: '#0b1836',
+    antialias: true,
+    pixelArt: false,
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -26,7 +27,7 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
     physics: {
       default: 'arcade',
       arcade: {
-        gravity: { y: 850 },
+        gravity: { y: 880 },
         debug: false,
       },
     },
