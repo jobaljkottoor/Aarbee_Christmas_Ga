@@ -10,6 +10,7 @@ export class LevelScene extends Phaser.Scene {
   constructor() {
     super({ key: 'LevelScene' });
     this.touchState = { left: false, right: false, up: false, down: false, jump: false };
+    this.keyState = { left: false, right: false, up: false, down: false, jumpDown: false, jumpJustPressed: false };
     this.isModalPaused = false;
     this.levelStartTime = 0;
     this.runFinished = false;
@@ -19,6 +20,7 @@ export class LevelScene extends Phaser.Scene {
     this.ctxData = data || {};
     this.isModalPaused = false;
     this.runFinished = false;
+    this.keyState = { left: false, right: false, up: false, down: false, jumpDown: false, jumpJustPressed: false };
   }
 
   create() {
@@ -60,12 +62,17 @@ export class LevelScene extends Phaser.Scene {
     this.drones = [];
     this.currentZoneName = 'Snowy Christmas Village';
 
+    // Ensure focus isn't trapped on an HTML button so Space/Arrows immediately control Santa
+    if (document.activeElement && typeof document.activeElement.blur === 'function') {
+      document.activeElement.blur();
+    }
+
     generatePixelTextures(this, this.contentData.assets || []);
 
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    // 1. Continuous 3-Zone Backdrop (Village -> Industrial Steel -> Aarbee Structures)
+    // 1. Lightweight Baked Backdrop (Village -> Industrial Steel -> Aarbee Structures)
     this.drawContinuousBackdrop();
 
     // 2. Ground & Elevated Platforms + Ladders
@@ -73,7 +80,19 @@ export class LevelScene extends Phaser.Scene {
     this.ladders = [];
     this.buildContinuousPlatforms();
 
-    // 3. Moving Cranes, Springs, Checkpoints, Gifts, Optional Steel Bonuses, Powerups, Obstacles
+    // 3. Create Original Pixel-Art Santa FIRST so all colliders/overlaps bind to a real sprite!
+    this.playerSprite = this.physics.add.sprite(80, 440, 'player_santa').setDepth(6);
+    this.playerSprite.setCollideWorldBounds(true);
+    this.playerSprite.setBounce(0.02);
+    this.playerSprite.body.setSize(22, 38).setOffset(7, 5);
+    this.physics.add.collider(this.playerSprite, this.platforms);
+
+    this.shieldAura = this.add.circle(80, 440, 26, 0x38bdf8, 0.16).setDepth(5).setVisible(false);
+    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.95);
+
+    this.cameras.main.startFollow(this.playerSprite, true, 0.14, 0.14);
+
+    // 4. Moving Cranes, Springs, Checkpoints, Gifts, Optional Steel Bonuses, Powerups, Obstacles, Finish Gate
     this.spawnMovingPlatforms();
     this.spawnSprings();
     this.spawnCheckpoints();
@@ -82,28 +101,12 @@ export class LevelScene extends Phaser.Scene {
     this.spawnObstaclesAndDrones();
     this.spawnAarbeeFinishGate();
 
-    // 4. Original Pixel-Art Santa Player
-    this.playerSprite = this.physics.add.sprite(80, 440, 'player_santa').setDepth(6);
-    this.playerSprite.setCollideWorldBounds(true);
-    this.playerSprite.setBounce(0.02);
-    this.playerSprite.body.setSize(22, 38).setOffset(7, 5);
-    this.physics.add.collider(this.playerSprite, this.platforms);
-    this.movingPlats.forEach((mp) => {
-      this.physics.add.collider(this.playerSprite, mp.sprite);
-    });
-
-    // Safety Shield Pixel Ring
-    this.shieldAura = this.add.circle(80, 440, 26, 0x38bdf8, 0.16).setDepth(5).setVisible(false);
-    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.95);
-
-    this.cameras.main.startFollow(this.playerSprite, true, 0.12, 0.12);
-
-    // Ambient Snowfall
+    // Lightweight Camera-Local Snowfall (only 28 sprites inside viewport)
     if (!this.contentData.settings?.reducedAnimation) {
       this.createAmbientSnow();
     }
 
-    // Input (Arrow Keys, WASD, Space, ESC + Mobile Touch Bridge)
+    // 5. Bulletproof Keyboard Listeners (Phaser + Direct Window Fallback)
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys(
       {
@@ -111,40 +114,84 @@ export class LevelScene extends Phaser.Scene {
         d: Phaser.Input.Keyboard.KeyCodes.D,
         w: Phaser.Input.Keyboard.KeyCodes.W,
         s: Phaser.Input.Keyboard.KeyCodes.S,
-        e: Phaser.Input.Keyboard.KeyCodes.E,
         space: Phaser.Input.Keyboard.KeyCodes.SPACE,
-        esc: Phaser.Input.Keyboard.KeyCodes.ESC,
       },
       false
     );
-    this.input.keyboard.disableGlobalCapture?.();
 
-    this.input.keyboard.on('keydown-ESC', () => {
-      if (!this.isModalPaused && this.callbacks.onPauseRequested) {
-        this.callbacks.onPauseRequested();
+    const onKeyDown = (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      if (e.code === 'Escape') {
+        if (!this.isModalPaused && this.callbacks.onPauseRequested) {
+          this.callbacks.onPauseRequested();
+        }
+        return;
       }
-    });
+
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keyState.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keyState.right = true;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') {
+        if (!this.keyState.up) this.keyState.jumpJustPressed = true;
+        this.keyState.up = true;
+      }
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keyState.down = true;
+      if (e.code === 'Space') {
+        if (!this.keyState.jumpDown) this.keyState.jumpJustPressed = true;
+        this.keyState.jumpDown = true;
+      }
+    };
+
+    const onKeyUp = (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keyState.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keyState.right = false;
+      if (e.code === 'ArrowUp' || e.code === 'KeyW') this.keyState.up = false;
+      if (e.code === 'ArrowDown' || e.code === 'KeyS') this.keyState.down = false;
+      if (e.code === 'Space') this.keyState.jumpDown = false;
+    };
+
+    const onBlur = () => {
+      this.keyState = { left: false, right: false, up: false, down: false, jumpDown: false, jumpJustPressed: false };
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
+
+    const cleanupListeners = () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
+    };
+    this.events.once('shutdown', cleanupListeners);
+    this.events.once('destroy', cleanupListeners);
 
     this.notifyHud();
   }
 
   setTouchState(partial) {
+    if (partial.jump) {
+      this.keyState.jumpJustPressed = true;
+    }
     this.touchState = { ...this.touchState, ...partial };
   }
 
   setPausedState(paused) {
     this.isModalPaused = paused;
-    if (this.input?.keyboard) {
-      this.input.keyboard.enabled = !paused;
-      if (this.input.keyboard.manager) {
-        this.input.keyboard.manager.enabled = !paused;
-      }
-      if (paused) {
-        this.input.keyboard.resetKeys?.();
+    if (paused) {
+      this.keyState = { left: false, right: false, up: false, down: false, jumpDown: false, jumpJustPressed: false };
+      if (this.playerSprite?.body) {
+        this.playerSprite.setVelocity(0, 0);
       }
     }
-    if (paused && this.playerSprite?.body) {
-      this.playerSprite.setVelocity(0, 0);
+    if (this.input?.keyboard) {
+      this.input.keyboard.enabled = !paused;
+      if (paused) this.input.keyboard.resetKeys?.();
     }
     this.physics.world.isPaused = paused;
   }
@@ -164,73 +211,60 @@ export class LevelScene extends Phaser.Scene {
 
     this.tweens.add({
       targets: label,
-      y: y - 30,
+      y: y - 28,
       alpha: 0,
-      duration: 850,
+      duration: 750,
       ease: 'Cubic.easeOut',
       onComplete: () => label.destroy(),
     });
   }
 
   drawContinuousBackdrop() {
+    // Draw backdrop into a single baked texture per zone? Even simpler & fast:
+    // Use Graphics.generateTexture or minimal flat rectangles + crisp pixel landmarks!
     const g = this.add.graphics().setDepth(0);
 
-    // Zone 1: Snowy Christmas Village Sky (0 -> 1920)
-    g.fillGradientStyle(0x091634, 0x091634, 0x1a3466, 0x1a3466, 1);
+    // Sky zones
+    g.fillStyle(0x0b193c, 1);
     g.fillRect(0, 0, 1920, WORLD_HEIGHT);
+    g.fillStyle(0x111c33, 1);
+    g.fillRect(1920, 0, 2640, WORLD_HEIGHT);
+    g.fillStyle(0x191838, 1);
+    g.fillRect(4560, 0, 1040, WORLD_HEIGHT);
 
-    // Transition band (1760 -> 2120)
-    g.fillGradientStyle(0x091634, 0x0d1729, 0x1a3466, 0x1e293b, 1);
-    g.fillRect(1760, 0, 360, WORLD_HEIGHT);
-
-    // Zone 2: Industrial Steel Environment Sky (2120 -> 4560)
-    g.fillGradientStyle(0x0d1729, 0x0d1729, 0x1e293b, 0x1e293b, 1);
-    g.fillRect(2120, 0, 2440, WORLD_HEIGHT);
-
-    // Transition to Aarbee Structures Gold/Navy Sky (4400 -> 4760)
-    g.fillGradientStyle(0x0d1729, 0x131b3a, 0x1e293b, 0x2a1f45, 1);
-    g.fillRect(4400, 0, 360, WORLD_HEIGHT);
-
-    // Zone 3: Aarbee Structures Celebration Sky (4760 -> 5600)
-    g.fillGradientStyle(0x131b3a, 0x131b3a, 0x2a1f45, 0x2a1f45, 1);
-    g.fillRect(4760, 0, 840, WORLD_HEIGHT);
-
-    // Twinkling pixel stars across whole sky
-    for (let i = 0; i < 140; i++) {
-      g.fillStyle(0xffffff, i % 4 === 0 ? 0.9 : 0.55);
-      g.fillRect((i * 239) % WORLD_WIDTH, 16 + ((i * 73) % 190), 2, 2);
+    // Pixel Stars (lightweight)
+    g.fillStyle(0xffffff, 0.75);
+    for (let i = 0; i < 85; i++) {
+      g.fillRect((i * 257) % WORLD_WIDTH, 18 + ((i * 71) % 180), 2, 2);
     }
 
-    // Crescent Moon in Village Sky
+    // Crescent Moon
     g.fillStyle(0xfef08a, 0.95);
     g.fillCircle(340, 82, 26);
-    g.fillStyle(0x091634, 1);
+    g.fillStyle(0x0b193c, 1);
     g.fillCircle(352, 76, 22);
 
-    // Snowy Mountains & Pixel Cottages in Zone 1 (0..1850)
-    g.fillStyle(0x1e3a5f, 0.72);
-    [160, 580, 1040, 1500].forEach((mx) => {
-      g.fillTriangle(mx - 190, 496, mx, 210, mx + 190, 496);
-      g.fillStyle(0xe2e8f0, 0.65);
-      g.fillTriangle(mx, 210, mx - 52, 286, mx + 52, 286);
-      g.fillStyle(0x1e3a5f, 0.72);
+    // Snowy Mountains & Cottages (Zone 1)
+    [180, 620, 1080, 1520].forEach((mx) => {
+      g.fillStyle(0x1e3a5f, 0.75);
+      g.fillTriangle(mx - 180, 496, mx, 215, mx + 180, 496);
+      g.fillStyle(0xe2e8f0, 0.7);
+      g.fillTriangle(mx, 215, mx - 50, 288, mx + 50, 288);
     });
 
-    // Cozy Village Houses & Pine Trees
     [260, 760, 1340].forEach((hx) => {
-      g.fillStyle(0x451a03, 0.9);
+      g.fillStyle(0x451a03, 0.95);
       g.fillRect(hx, 412, 92, 84);
-      g.fillStyle(0x991b1b, 0.95);
+      g.fillStyle(0x991b1b, 1);
       g.fillTriangle(hx - 10, 412, hx + 46, 366, hx + 102, 412);
-      g.fillStyle(0xf8fafc, 0.9);
+      g.fillStyle(0xf8fafc, 0.95);
       g.fillTriangle(hx - 6, 408, hx + 46, 366, hx + 98, 408);
-      g.fillStyle(0xfef08a, 0.85);
+      g.fillStyle(0xfef08a, 0.9);
       g.fillRect(hx + 16, 434, 20, 20);
       g.fillRect(hx + 56, 434, 20, 20);
-      this.add.image(hx + 128, 478, 'obj_christmas_tree').setScale(1.4).setAlpha(0.85).setDepth(1);
+      this.add.image(hx + 128, 478, 'obj_christmas_tree').setScale(1.4).setDepth(1);
     });
 
-    // Zone Signposts
     this.add
       .text(140, 148, 'ZONE 1: SNOWY VILLAGE', {
         fontFamily: 'monospace',
@@ -241,22 +275,12 @@ export class LevelScene extends Phaser.Scene {
       })
       .setDepth(1);
 
-    // Zone 2: Industrial Steel Yard Silhouettes, Gantry Cranes & Trusses (1950..4500)
-    g.lineStyle(1, 0x38bdf8, 0.1);
-    for (let x = 1960; x < 4560; x += 40) {
-      g.lineBetween(x, 0, x, WORLD_HEIGHT);
-    }
-    for (let y = 0; y < WORLD_HEIGHT; y += 40) {
-      g.lineBetween(1960, y, 4560, y);
-    }
-
-    // Overhead Steel Gantry Beams & Columns
-    g.fillStyle(0xd97706, 0.72);
+    // Industrial Steel Yard Gantry & Columns (Zone 2)
+    g.fillStyle(0xd97706, 0.75);
     g.fillRect(2020, 48, 2400, 20);
     for (let cx = 2060; cx <= 4360; cx += 460) {
-      g.fillStyle(0x334155, 0.85);
+      g.fillStyle(0x334155, 0.9);
       g.fillRect(cx, 48, 22, 448);
-      // Cross-bracing X-truss
       g.lineStyle(2, 0x64748b, 0.55);
       g.strokeRect(cx + 22, 70, 200, 38);
       g.lineBetween(cx + 22, 70, cx + 222, 108);
@@ -273,11 +297,11 @@ export class LevelScene extends Phaser.Scene {
       })
       .setDepth(1);
 
-    // Zone 3: Aarbee Structures Gateway Arch (4620..5600)
-    g.fillStyle(0x1e3a8a, 0.8);
+    // Aarbee Structures Gateway Arch (Zone 3)
+    g.fillStyle(0x1e3a8a, 0.85);
     g.fillRect(4650, 120, 24, 376);
     g.fillRect(4960, 120, 24, 376);
-    g.fillStyle(0xfbbf24, 0.9);
+    g.fillStyle(0xfbbf24, 0.95);
     g.fillRect(4640, 110, 354, 24);
     this.add
       .text(4817, 122, '★ AARBEE STRUCTURES AHEAD ★', {
@@ -294,62 +318,57 @@ export class LevelScene extends Phaser.Scene {
   }
 
   addPlatformStrip(xStart, width, y, theme, isOneWay = true) {
-    const tex = `plat_${theme}`;
-    const count = Math.ceil(width / 64);
-    for (let i = 0; i < count; i++) {
-      const tile = this.platforms.create(xStart + i * 64 + 32, y, tex).setDepth(2);
-      tile.refreshBody();
-      if (isOneWay && tile.body) {
-        tile.body.checkCollision.down = false;
-        tile.body.checkCollision.left = false;
-        tile.body.checkCollision.right = false;
-      }
+    // 1 single TileSprite + 1 single static physics collider per strip (massive FPS boost!)
+    this.add.tileSprite(xStart + width / 2, y, width, 24, `plat_${theme}`).setDepth(2);
+    const col = this.add.rectangle(xStart + width / 2, y, width, 24, 0x000000, 0);
+    this.platforms.add(col);
+    col.body.setSize(width, 24);
+    if (isOneWay) {
+      col.body.checkCollision.down = false;
+      col.body.checkCollision.left = false;
+      col.body.checkCollision.right = false;
     }
   }
 
   addLadder(x, topY, botY) {
-    for (let y = topY; y < botY; y += 32) {
-      this.add.image(x, y + 16, 'ladder_tile').setDepth(2);
-    }
-    this.ladders.push(new Phaser.Geom.Rectangle(x - 18, topY - 26, 36, botY - topY + 34));
+    const h = botY - topY;
+    this.add.tileSprite(x, topY + h / 2, 28, h, 'ladder_tile').setDepth(2);
+    this.ladders.push(new Phaser.Geom.Rectangle(x - 18, topY - 26, 36, h + 34));
   }
 
   buildContinuousPlatforms() {
-    // Continuous Ground transitioning seamlessly across biomes
+    // Ground (3 merged physics bodies instead of 88!)
     this.addPlatformStrip(0, 1920, GROUND_Y, 'village', false);
     this.addPlatformStrip(1920, 2640, GROUND_Y, 'steel', false);
     this.addPlatformStrip(4560, 1040, GROUND_Y, 'hq', false);
 
     // Zone 1: Snowy Village Platforms
-    const villagePlats = [
+    [
       { x: 240, w: 256, y: 388 },
       { x: 640, w: 256, y: 312 },
       { x: 1060, w: 256, y: 382 },
       { x: 1440, w: 256, y: 288 },
-    ];
-    villagePlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'village', true));
+    ].forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'village', true));
     this.addLadder(516, 376, 496);
     this.addLadder(1040, 370, 496);
 
     // Zone 2: Industrial Steel Yard Platforms
-    const steelPlats = [
+    [
       { x: 2040, w: 256, y: 380 },
       { x: 2480, w: 320, y: 288 },
       { x: 3060, w: 256, y: 372 },
       { x: 3560, w: 256, y: 276 },
       { x: 3980, w: 320, y: 372 },
-    ];
-    steelPlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'steel', true));
+    ].forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'steel', true));
     this.addLadder(2316, 368, 496);
     this.addLadder(3040, 360, 496);
     this.addLadder(3540, 264, 496);
 
     // Zone 3: Aarbee Structures Approach
-    const hqPlats = [
+    [
       { x: 4680, w: 256, y: 376 },
       { x: 4980, w: 192, y: 288 },
-    ];
-    hqPlats.forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'hq', true));
+    ].forEach((p) => this.addPlatformStrip(p.x, p.w, p.y, 'hq', true));
     this.addLadder(4660, 364, 496);
   }
 
@@ -365,6 +384,7 @@ export class LevelScene extends Phaser.Scene {
       sp.body.checkCollision.down = false;
       sp.body.checkCollision.left = false;
       sp.body.checkCollision.right = false;
+      this.physics.add.collider(this.playerSprite, sp);
       this.movingPlats.push({
         sprite: sp,
         axis: cfg.axis,
@@ -434,22 +454,20 @@ export class LevelScene extends Phaser.Scene {
   spawnGiftsAndBonuses() {
     this.giftGroup = this.physics.add.group({ allowGravity: false });
     this.bonusGroup = this.physics.add.group({ allowGravity: false });
+    this.floatingItems = [];
 
     const giftSpots = [
-      // Village Zone (8 gifts)
       { x: 300, y: 348 }, { x: 410, y: 348 },
       { x: 600, y: 360 },
       { x: 700, y: 272 }, { x: 810, y: 272 },
       { x: 1140, y: 342 }, { x: 1240, y: 342 },
       { x: 1560, y: 248 },
-      // Steel Zone (9 gifts)
       { x: 2100, y: 340 }, { x: 2220, y: 340 },
       { x: 2560, y: 248 }, { x: 2700, y: 248 },
       { x: 2905, y: 275 },
       { x: 3140, y: 332 }, { x: 3250, y: 332 },
       { x: 3680, y: 236 },
       { x: 4120, y: 332 },
-      // Aarbee Structures Approach (3 gifts)
       { x: 4780, y: 336 }, { x: 5040, y: 248 }, { x: 5120, y: 248 },
     ];
 
@@ -458,16 +476,9 @@ export class LevelScene extends Phaser.Scene {
 
     giftSpots.forEach((s, i) => {
       const item = this.giftGroup.create(s.x, s.y, giftKeys[i % 3]).setDepth(3);
-      this.tweens.add({
-        targets: item,
-        y: s.y - 6,
-        duration: 700 + (i % 5) * 80,
-        yoyo: true,
-        repeat: -1,
-      });
+      this.floatingItems.push({ sprite: item, baseY: s.y, phase: i * 0.6 });
     });
 
-    // Optional Engineering Steel Bonus Collectibles (non-mandatory!)
     const steelBonusSpots = [
       { x: 1620, y: 248, label: 'CAMBER BEAM +50 XP' },
       { x: 2630, y: 248, label: 'GUSSET BONUS +50 XP' },
@@ -477,13 +488,7 @@ export class LevelScene extends Phaser.Scene {
     steelBonusSpots.forEach((b, i) => {
       const sp = this.bonusGroup.create(b.x, b.y, 'collectible_steel').setDepth(3);
       sp.setData('bonusLabel', b.label);
-      this.tweens.add({
-        targets: sp,
-        y: b.y - 6,
-        duration: 850 + i * 90,
-        yoyo: true,
-        repeat: -1,
-      });
+      this.floatingItems.push({ sprite: sp, baseY: b.y, phase: i * 0.9 });
     });
 
     this.physics.add.overlap(this.playerSprite, this.giftGroup, (_pl, gift) => {
@@ -533,7 +538,7 @@ export class LevelScene extends Phaser.Scene {
         .setOrigin(0.5)
         .setDepth(4);
       sprite.setData('tag', tag);
-      this.tweens.add({ targets: [sprite, tag], y: '-=6', duration: 820 + idx * 70, yoyo: true, repeat: -1 });
+      this.floatingItems.push({ sprite, tag, baseY: p.y, phase: idx * 1.1 });
     });
 
     this.physics.add.overlap(this.playerSprite, this.powerupGroup, (_pl, item) => {
@@ -565,13 +570,11 @@ export class LevelScene extends Phaser.Scene {
   spawnObstaclesAndDrones() {
     this.hazardsGroup = this.physics.add.staticGroup();
 
-    // Village icy snow-spikes (jumpable)
     [470, 960, 1520].forEach((x) => {
       const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_icicle').setDepth(3);
       hz.refreshBody();
     });
 
-    // Steel Yard floor weld sparks
     [2260, 2780, 3360, 4180, 4830].forEach((x) => {
       const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_spark').setDepth(3);
       hz.refreshBody();
@@ -581,7 +584,6 @@ export class LevelScene extends Phaser.Scene {
       this.handleHazardHit('Ouch! Hit an obstacle!');
     });
 
-    // Patrolling Arc Drones in Steel Yard
     this.droneGroup = this.physics.add.group({ allowGravity: false });
     const droneConfigs = [
       { x: 2560, y: 482, minX: 2460, maxX: 2720, speed: 95 },
@@ -660,19 +662,21 @@ export class LevelScene extends Phaser.Scene {
   }
 
   createAmbientSnow() {
+    // Only 26 viewport-locked snow particles (scrollFactor 0) for zero lag across 5600px!
     this.snowParticles = [];
-    for (let i = 0; i < 65; i++) {
+    for (let i = 0; i < 26; i++) {
       const dot = this.add
         .rectangle(
-          Phaser.Math.Between(0, WORLD_WIDTH),
+          Phaser.Math.Between(0, 960),
           Phaser.Math.Between(0, WORLD_HEIGHT),
           3,
           3,
           0xf8fafc,
           0.6
         )
-        .setDepth(2);
-      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(20, 48) });
+        .setScrollFactor(0)
+        .setDepth(9);
+      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(22, 48) });
     }
   }
 
@@ -700,13 +704,12 @@ export class LevelScene extends Phaser.Scene {
     }
   }
 
-  update(_time, delta) {
+  update(time, delta) {
     if (this.isModalPaused || this.runFinished || !this.playerSprite?.body) return;
 
-    const dt = delta / 1000;
+    const dt = Math.min(delta, 50) / 1000;
     const now = Date.now();
 
-    // Update current biome zone indicator
     const pxPos = this.playerSprite.x;
     const nextZone =
       pxPos < 1920
@@ -724,8 +727,19 @@ export class LevelScene extends Phaser.Scene {
         p.dot.y += p.speed * dt;
         if (p.dot.y > WORLD_HEIGHT) {
           p.dot.y = -4;
-          p.dot.x = Phaser.Math.Between(0, WORLD_WIDTH);
+          p.dot.x = Phaser.Math.Between(0, 960);
         }
+      }
+    }
+
+    // Single lightweight bob loop instead of 28 separate Tweens
+    if (this.floatingItems) {
+      const t = time * 0.004;
+      for (const f of this.floatingItems) {
+        if (!f.sprite?.active) continue;
+        const ny = f.baseY + Math.sin(t + f.phase) * 4;
+        f.sprite.y = ny;
+        if (f.tag?.active) f.tag.y = ny - 22;
       }
     }
 
@@ -779,17 +793,25 @@ export class LevelScene extends Phaser.Scene {
       }
     }
 
-    const moveLeft = this.cursors.left.isDown || this.keys.a.isDown || this.touchState.left;
-    const moveRight = this.cursors.right.isDown || this.keys.d.isDown || this.touchState.right;
-    const moveUp = this.cursors.up.isDown || this.keys.w.isDown || this.touchState.up;
-    const moveDown = this.cursors.down.isDown || this.keys.s.isDown || this.touchState.down;
-    const spaceJump = Phaser.Input.Keyboard.JustDown(this.keys.space) || this.touchState.jump;
-    const upJump =
+    const moveLeft =
+      this.keyState.left || this.cursors.left.isDown || this.keys.a.isDown || this.touchState.left;
+    const moveRight =
+      this.keyState.right || this.cursors.right.isDown || this.keys.d.isDown || this.touchState.right;
+    const moveUp =
+      this.keyState.up || this.cursors.up.isDown || this.keys.w.isDown || this.touchState.up;
+    const moveDown =
+      this.keyState.down || this.cursors.down.isDown || this.keys.s.isDown || this.touchState.down;
+
+    const phaserJumpJust =
+      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
+    const jumpJustPressed = this.keyState.jumpJustPressed || phaserJumpJust;
+    this.keyState.jumpJustPressed = false;
+    this.touchState.jump = false;
 
-    if (spaceJump || upJump) {
-      this.jumpBufferUntil = now + 115;
+    if (jumpJustPressed) {
+      this.jumpBufferUntil = now + 130;
     }
 
     const hasTurbo = this.powerState.speedUntil > now;
@@ -838,20 +860,19 @@ export class LevelScene extends Phaser.Scene {
 
     if (onGround || onLadder) {
       this.jumpsUsed = 0;
-      this.coyoteUntil = now + 110;
+      this.coyoteUntil = now + 115;
     }
 
     const jumpPower = hasDoubleJump ? -500 : -475;
     const wantsJump = now <= this.jumpBufferUntil;
 
     if (onLadder) {
-      if (spaceJump) {
+      if (this.keyState.jumpDown || Phaser.Input.Keyboard.JustDown(this.keys.space)) {
         this.jumpBufferUntil = 0;
         this.playerSprite.body.allowGravity = true;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed = 1;
         audioEngine.playSfx('jump');
-        this.touchState.jump = false;
       } else if (moveUp) {
         this.playerSprite.body.allowGravity = false;
         this.playerSprite.setVelocityY(-215);
@@ -867,13 +888,12 @@ export class LevelScene extends Phaser.Scene {
     } else {
       this.playerSprite.body.allowGravity = true;
       const canFirstJump = this.jumpsUsed === 0 && (onGround || now <= this.coyoteUntil);
-      const canDoubleJump = hasDoubleJump && this.jumpsUsed === 1 && (spaceJump || upJump);
+      const canDoubleJump = hasDoubleJump && this.jumpsUsed === 1 && jumpJustPressed;
       if ((wantsJump && canFirstJump) || canDoubleJump) {
         this.jumpBufferUntil = 0;
         this.playerSprite.setVelocityY(jumpPower);
         this.jumpsUsed += 1;
         audioEngine.playSfx(this.jumpsUsed === 2 ? 'powerup' : 'jump');
-        this.touchState.jump = false;
       }
     }
   }

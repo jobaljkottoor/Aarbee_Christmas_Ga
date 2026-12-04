@@ -166,7 +166,9 @@ export class GameApp {
     `;
 
     const snowCanvas = this.rootEl.querySelector('#ssh-snow-canvas');
-    this.stopSnow = startSnowfall(snowCanvas, Boolean(this.soundPref.reducedAnimation || s.reducedAnimation));
+    if (this.screen !== 'play') {
+      this.stopSnow = startSnowfall(snowCanvas, Boolean(this.soundPref.reducedAnimation || s.reducedAnimation));
+    }
 
     this.bindTopbar();
     this.bindFooter();

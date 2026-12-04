@@ -96,8 +96,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 22px;
-  background: rgba(11, 22, 51, 0.86);
-  backdrop-filter: blur(8px);
+  background: rgba(11, 22, 51, 0.96);
   border-bottom: 3px solid var(--g-gold);
 }
 
