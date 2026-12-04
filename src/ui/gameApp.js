@@ -145,8 +145,8 @@ export class GameApp {
           <div class="game-brand">
             <div class="game-brand-badge">★</div>
             <div>
-              <div class="game-brand-title">${escapeHtml(s.gameTitle || "SANTA'S STEEL HUNT")}</div>
-              <div class="game-brand-sub">${escapeHtml(s.gameSubtitle || 'THE LOST CHRISTMAS BLUEPRINT')}${this.previewMode ? ' • [R&D PREVIEW MODE]' : ''}</div>
+              <div class="game-brand-title">SANTA'S CHRISTMAS RUN</div>
+              <div class="game-brand-sub">The Journey to Aarbee Structures${this.previewMode ? ' • [R&D PREVIEW MODE]' : ''}</div>
             </div>
           </div>
           <div class="game-topbar-actions">
@@ -182,11 +182,10 @@ export class GameApp {
     return `
       <footer class="game-footer">
         <div>
-          <strong>Santa's Steel Hunt</strong> • Internal Holiday Engineering Adventure • Local browser saves are device-specific.
+          <strong>Santa's Christmas Run</strong> • The Journey to Aarbee Structures • Local browser saves are device-specific.
         </div>
         <div style="display:flex;gap:8px;align-items:center;">
           <button type="button" class="studio-discreet-link" id="footer-credits-btn">Credits</button>
-          ${!this.previewMode ? `<button type="button" class="studio-discreet-link" id="footer-studio-btn">R&amp;D Studio</button>` : ''}
         </div>
       </footer>
     `;
@@ -207,9 +206,6 @@ export class GameApp {
 
   bindFooter() {
     this.rootEl.querySelector('#footer-credits-btn')?.addEventListener('click', () => this.openCreditsModal());
-    this.rootEl.querySelector('#footer-studio-btn')?.addEventListener('click', () => {
-      if (this.onOpenStudio) this.onOpenStudio();
-    });
   }
 
   /* ---------------- LANDING PAGE ---------------- */
@@ -560,24 +556,23 @@ export class GameApp {
       <div class="play-layout">
         <div class="play-hud">
           <div class="hud-metrics">
-            <span class="hud-chip">🎮 ${escapeHtml(level.shortTitle || level.name)}</span>
+            <span class="hud-chip" id="hud-zone">🎄 Snowy Christmas Village</span>
             <span class="hud-chip" id="hud-score">⭐ ${player.progress.score} XP</span>
-            <span class="hud-chip" id="hud-collect">🔩 Steel: 0 / ${Number(level.collectiblesTarget || 4)}</span>
+            <span class="hud-chip" id="hud-collect">🎁 Gifts: 0 / 20</span>
             <span class="hud-chip" id="hud-powerup" style="display:none;border-color:#38bdf8;color:#7dd3fc;"></span>
             ${content.settings?.showTimer !== false ? `<span class="hud-chip" id="hud-timer">⏱ 0m 00s</span>` : ''}
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="pixel-btn pixel-btn-sm" id="play-clue-btn">💡 Hints &amp; Clues</button>
             <button type="button" class="pixel-btn pixel-btn-sm" id="play-pause-btn">⏸ Pause</button>
           </div>
         </div>
 
         <div class="pixel-panel-dark" style="padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
           <div>
-            <strong style="color:#f5c542;">Objectives:</strong>
-            ${(level.objectives || []).map((o) => escapeHtml(o)).join(' • ')}
+            <strong style="color:#f5c542;">Mission:</strong>
+            Run from the Snowy Christmas Village through the Industrial Steel Yard to reach <strong>Aarbee Structures</strong>! Collect gifts and avoid hazards.
           </div>
-          <span class="badge-pill">${escapeHtml(level.fragmentName || 'Blueprint Fragment')}</span>
+          <span class="badge-pill gold">Destination: Aarbee Structures</span>
         </div>
 
         <div class="phaser-wrapper" id="phaser-mount">
@@ -620,13 +615,15 @@ export class GameApp {
       player,
       content,
       callbacks: {
-        onHudUpdate: ({ collectedCount, collectiblesTarget, activePowers }) => {
+        onHudUpdate: ({ collectedCount, collectiblesTarget, zoneName, activePowers }) => {
+          const zoneEl = this.rootEl.querySelector('#hud-zone');
           const scoreEl = this.rootEl.querySelector('#hud-score');
           const colEl = this.rootEl.querySelector('#hud-collect');
           const pwrEl = this.rootEl.querySelector('#hud-powerup');
           const latest = playerStore.getPlayerById(player.playerId) || player;
+          if (zoneEl && zoneName) zoneEl.textContent = `🎄 ${zoneName}`;
           if (scoreEl) scoreEl.textContent = `⭐ ${latest.progress.score} XP`;
-          if (colEl) colEl.textContent = `🔩 Steel: ${collectedCount} / ${collectiblesTarget}`;
+          if (colEl) colEl.textContent = `🎁 Gifts: ${collectedCount} / ${collectiblesTarget}`;
           if (pwrEl) {
             if (activePowers && activePowers.length) {
               pwrEl.style.display = 'inline-flex';
@@ -713,28 +710,22 @@ export class GameApp {
           const res = playerStore.recordLevelComplete(player.playerId, lvl, elapsedSeconds, content);
           if (res) {
             player.progress = res.player.progress;
+            player.progress.gameCompleted = true;
+            player.progress.completedAt = player.progress.completedAt || new Date().toISOString();
+            playerStore.updatePlayer(player);
             res.newlyUnlocked.forEach((a) =>
               showToast(`🏅 Achievement Unlocked: ${a.name}!`, 'success')
             );
           }
 
-          const idx = levels.findIndex((l) => l.id === lvl.id);
-          const nextLvl = idx >= 0 && idx + 1 < levels.length ? levels[idx + 1] : null;
-          const isFinal = !nextLvl || lvl.environment === 'vault';
-
-          if (isFinal) {
-            if (bannerEl) bannerEl.style.display = 'none';
-            this.destroyPhaser();
-            this.phaserGame = createPhaserGame(mountEl, 'CelebrationScene', {
-              onDone: () => {
-                this.screen = 'results';
-                this.render();
-              },
-            });
-          } else {
-            audioEngine.playSfx('levelComplete');
-            this.openLevelCompleteModal(lvl, nextLvl, res?.pointsAwarded || 200);
-          }
+          if (bannerEl) bannerEl.style.display = 'none';
+          this.destroyPhaser();
+          this.phaserGame = createPhaserGame(mountEl, 'CelebrationScene', {
+            onDone: () => {
+              this.screen = 'results';
+              this.render();
+            },
+          });
         },
       },
     });
@@ -879,7 +870,7 @@ export class GameApp {
           <div class="hero-badge">OFFICIAL HOLIDAY ENGINEERING CERTIFICATE</div>
           <h1 class="pixel-heading" style="font-size:20px;margin:10px 0;">SANTA'S STEEL HUNT</h1>
           <p style="font-size:15px;color:#bfd7f2;">This certifies that</p>
-          <div style="font-family:'Fredoka','Nunito',sans-serif;font-size:28px;font-weight:700;color:#fde047;margin:10px 0;">
+          <div style="font-family:'Press Start 2P',monospace;font-size:18px;color:#fde047;margin:10px 0;">
             ${escapeHtml(player.nickname)}
           </div>
           <div style="font-size:12px;color:#93c5fd;margin-bottom:16px;">

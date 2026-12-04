@@ -18,9 +18,9 @@
   --g-ice: #dbeafe;
   --g-gold: #fbbf24;
   --g-gold-dark: #d97706;
-  --g-pixel-font: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --g-retro-body: 'Nunito', 'Inter', system-ui, sans-serif;
-  --g-ui-font: 'Nunito', 'Inter', system-ui, -apple-system, sans-serif;
+  --g-pixel-font: 'Press Start 2P', 'Courier New', monospace;
+  --g-retro-body: 'VT323', 'Consolas', monospace;
+  --g-ui-font: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
 .game-shell {
@@ -507,7 +507,7 @@
   align-items: center;
   gap: 10px;
   font-family: var(--g-pixel-font);
-  font-size: 13.5px;
+  font-size: 10.5px;
   font-weight: 700;
 }
 
@@ -528,10 +528,10 @@
   max-width: 960px;
   aspect-ratio: 16 / 9;
   margin: 0 auto;
-  background: #071024;
-  border: 4px solid #60a5fa;
-  border-radius: 20px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  background: #071126;
+  border: 4px solid #fbbf24;
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -540,6 +540,8 @@
 
 .phaser-wrapper canvas {
   display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .interact-banner {

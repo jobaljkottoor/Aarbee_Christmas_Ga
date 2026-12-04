@@ -17,9 +17,10 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
     parent: parentElement,
     width: 960,
     height: 540,
-    backgroundColor: '#0b1836',
-    antialias: true,
-    pixelArt: false,
+    backgroundColor: '#071126',
+    pixelArt: true,
+    antialias: false,
+    roundPixels: true,
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

@@ -24,18 +24,18 @@ export class CelebrationScene extends Phaser.Scene {
     g.fillCircle(w / 2, 230, 105);
 
     this.add
-      .text(w / 2, 80, 'MASTER CHRISTMAS BLUEPRINT RESTORED!', {
-        fontFamily: 'Fredoka, Nunito, sans-serif',
-        fontSize: '28px',
+      .text(w / 2, 80, 'SANTA REACHED AARBEE STRUCTURES!', {
+        fontFamily: 'monospace',
+        fontSize: '24px',
         fontStyle: 'bold',
         color: '#fde047',
       })
       .setOrigin(0.5);
 
     this.add
-      .text(w / 2, 230, '★ 5/5 FRAGMENTS\n0.0 mm CLASHES\nCHRISTMAS SAVED! ★', {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: '20px',
+      .text(w / 2, 230, '★ JOURNEY COMPLETE!\nMERRY CHRISTMAS! ★', {
+        fontFamily: 'monospace',
+        fontSize: '18px',
         fontStyle: 'bold',
         color: '#ffffff',
         align: 'center',
