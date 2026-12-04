@@ -44,6 +44,12 @@ const ENV_LAYOUTS = {
       { x: 430, y: 468 },
     ],
     hazards: [],
+    powerups: [
+      { type: 'speed', x: 375, y: 472 },
+      { type: 'jump', x: 645, y: 300 },
+    ],
+    movingPlatforms: [],
+    drones: [{ x: 540, y: 482, minX: 430, maxX: 740, speed: 75 }],
     fragmentPos: { x: 1165, y: onPlat(GROUND_Y) },
     secretLabelPos: { x: 1136, y: 196 },
   },
@@ -82,6 +88,15 @@ const ENV_LAYOUTS = {
       { x: 310, y: 468 },
     ],
     hazards: [430, 820],
+    powerups: [
+      { type: 'shield', x: 145, y: 342 },
+      { type: 'jump', x: 385, y: 472 },
+    ],
+    movingPlatforms: [{ x: 385, y: 320, minX: 335, maxX: 435, speed: 65, axis: 'x' }],
+    drones: [
+      { x: 580, y: 482, minX: 465, maxX: 785, speed: 105 },
+      { x: 895, y: 350, minX: 785, maxX: 1010, speed: 95 },
+    ],
     fragmentPos: { x: 1170, y: onPlat(GROUND_Y) },
     secretLabelPos: { x: 1146, y: 188 },
   },
@@ -118,7 +133,16 @@ const ENV_LAYOUTS = {
       { x: 520, y: 468 },
       { x: 1156, y: 202 },
     ],
-    hazards: [],
+    hazards: [390],
+    powerups: [
+      { type: 'shield', x: 400, y: 472 },
+      { type: 'speed', x: 615, y: 270 },
+    ],
+    movingPlatforms: [{ x: 820, y: 330, minY: 260, maxY: 420, speed: 65, axis: 'y' }],
+    drones: [
+      { x: 560, y: 482, minX: 425, maxX: 810, speed: 115 },
+      { x: 615, y: 278, minX: 475, maxX: 755, speed: 95 },
+    ],
     fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
     secretLabelPos: { x: 1156, y: 184 },
   },
@@ -157,6 +181,16 @@ const ENV_LAYOUTS = {
       { x: 290, y: 468 },
     ],
     hazards: [405, 785],
+    powerups: [
+      { type: 'jump', x: 320, y: 472 },
+      { type: 'shield', x: 598, y: 234 },
+      { type: 'speed', x: 910, y: 322 },
+    ],
+    movingPlatforms: [{ x: 785, y: 305, minX: 735, maxX: 840, speed: 80, axis: 'x' }],
+    drones: [
+      { x: 580, y: 482, minX: 440, maxX: 750, speed: 135 },
+      { x: 960, y: 330, minX: 865, maxX: 1090, speed: 115 },
+    ],
     fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
     secretLabelPos: { x: 1156, y: 176 },
   },
@@ -191,6 +225,19 @@ const ENV_LAYOUTS = {
       { x: 1062, y: 334 },
     ],
     hazards: [],
+    powerups: [
+      { type: 'shield', x: 150, y: 342 },
+      { type: 'jump', x: 310, y: 472 },
+      { type: 'speed', x: 980, y: 342 },
+    ],
+    movingPlatforms: [
+      { x: 415, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
+      { x: 865, y: 340, minY: 280, maxY: 440, speed: 75, axis: 'y' },
+    ],
+    drones: [
+      { x: 640, y: 482, minX: 450, maxX: 830, speed: 150 },
+      { x: 215, y: 350, minX: 110, maxX: 330, speed: 110 },
+    ],
     fragmentPos: { x: 640, y: onPlat(304) }, // Right atop the Master Vault Pedestal!
     secretLabelPos: null,
   },
@@ -237,6 +284,11 @@ export class LevelScene extends Phaser.Scene {
     this.callbacks = callbacks || {};
     this.levelStartTime = Date.now();
     this.collectedCount = 0;
+    this.jumpsUsed = 0;
+    this.invulnUntil = 0;
+    this.powerState = { jumpUntil: 0, speedUntil: 0, hasShield: false };
+    this.movingPlats = [];
+    this.drones = [];
     this.envId = ENV_LAYOUTS[level.environment] ? level.environment : 'workshop';
     this.layout = ENV_LAYOUTS[this.envId];
 
@@ -253,7 +305,10 @@ export class LevelScene extends Phaser.Scene {
     this.ladders = [];
     this.buildLevelLayout(this.envId);
 
-    // Player Sprite
+    // Moving Platforms
+    this.spawnMovingPlatforms(this.layout.movingPlatforms || []);
+
+    // Player Sprite & Safety Shield Ring
     const charKey = `player_${player?.characterId || 'holly'}`;
     const texKey = this.textures.exists(charKey) ? charKey : 'player_holly';
     this.playerSprite = this.physics.add.sprite(70, 440, texKey).setDepth(5);
@@ -261,6 +316,12 @@ export class LevelScene extends Phaser.Scene {
     this.playerSprite.setBounce(0.03);
     this.playerSprite.body.setSize(22, 34).setOffset(5, 5);
     this.physics.add.collider(this.playerSprite, this.platforms);
+    this.movingPlats.forEach((mp) => {
+      this.physics.add.collider(this.playerSprite, mp.sprite);
+    });
+
+    this.shieldAura = this.add.circle(70, 440, 24, 0x38bdf8, 0.16).setDepth(4).setVisible(false);
+    this.shieldAura.setStrokeStyle(2, 0x38bdf8, 0.9);
 
     this.cameras.main.startFollow(this.playerSprite, true, 0.12, 0.12);
 
@@ -269,9 +330,13 @@ export class LevelScene extends Phaser.Scene {
     this.zoneUsage = {};
     this.spawnLevelInteractives();
     this.spawnCollectibles(Number(level.collectiblesTarget || 4));
+    this.spawnPowerups(this.layout.powerups || []);
 
     if (level.hasHazards && this.layout.hazards.length) {
       this.spawnHazards(this.layout.hazards);
+    }
+    if ((this.layout.drones || []).length) {
+      this.spawnDrones(this.layout.drones);
     }
 
     if (!content.settings?.reducedAnimation) {
@@ -660,15 +725,99 @@ export class LevelScene extends Phaser.Scene {
       });
     }
 
+    const targetCount = Math.min(count, spots.length);
     this.physics.add.overlap(this.playerSprite, this.collectibleGroup, (_player, item) => {
       item.destroy();
       this.collectedCount += 1;
       audioEngine.playSfx('collect');
-      this.playerProfile.progress.score += 25;
+      let bonus = 25;
+      let msg = 'Steel component collected! +25 XP';
+      if (targetCount > 0 && this.collectedCount === targetCount) {
+        bonus += 100;
+        msg = 'All steel components collected! +125 XP Collector Bonus!';
+        audioEngine.playSfx('powerup');
+      }
+      this.playerProfile.progress.score += bonus;
       this.notifyHud();
       if (this.callbacks.onScoreDelta) {
-        this.callbacks.onScoreDelta(25, 'Steel component collected! +25 XP');
+        this.callbacks.onScoreDelta(bonus, msg);
       }
+    });
+  }
+
+  spawnMovingPlatforms(configs) {
+    configs.forEach((cfg) => {
+      const sp = this.physics.add.image(cfg.x, cfg.y, 'plat_moving').setDepth(2);
+      sp.body.setAllowGravity(false);
+      sp.body.setImmovable(true);
+      sp.body.checkCollision.down = false;
+      sp.body.checkCollision.left = false;
+      sp.body.checkCollision.right = false;
+      this.movingPlats.push({
+        sprite: sp,
+        axis: cfg.axis || 'x',
+        min: cfg.axis === 'y' ? cfg.minY : cfg.minX,
+        max: cfg.axis === 'y' ? cfg.maxY : cfg.maxX,
+        speed: cfg.speed || 70,
+        dir: 1,
+        prevX: cfg.x,
+        prevY: cfg.y,
+      });
+    });
+  }
+
+  spawnPowerups(items) {
+    this.powerupGroup = this.physics.add.group({ allowGravity: false });
+    const labels = {
+      jump: '🪽 2x JUMP',
+      speed: '⚡ TURBO',
+      shield: '🛡️ SHIELD',
+    };
+
+    items.forEach((p, idx) => {
+      const sprite = this.powerupGroup.create(p.x, p.y, `power_${p.type}`).setDepth(4);
+      sprite.setData('powerType', p.type);
+      const tag = this.add
+        .text(p.x, p.y - 22, labels[p.type] || 'POWERUP', {
+          fontFamily: 'monospace',
+          fontSize: '10px',
+          backgroundColor: '#081224',
+          color: '#38bdf8',
+          padding: { x: 4, y: 1 },
+        })
+        .setOrigin(0.5)
+        .setDepth(4);
+      sprite.setData('tag', tag);
+
+      this.tweens.add({
+        targets: [sprite, tag],
+        y: `-=6`,
+        duration: 850 + idx * 90,
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.powerupGroup, (_player, item) => {
+      const pType = item.getData('powerType');
+      const tag = item.getData('tag');
+      if (tag) tag.destroy();
+      item.destroy();
+
+      const now = Date.now();
+      audioEngine.playSfx('powerup');
+
+      if (pType === 'jump') {
+        this.powerState.jumpUntil = now + 22000;
+        this.callbacks.onToast?.('🪽 Rocket Boots active (22s)! Press Space mid-air to Double Jump!');
+      } else if (pType === 'speed') {
+        this.powerState.speedUntil = now + 18000;
+        this.callbacks.onToast?.('⚡ North Pole Turbo Cocoa active (18s)! Super Speed!');
+      } else if (pType === 'shield') {
+        this.powerState.hasShield = true;
+        this.callbacks.onToast?.('🛡️ Hard-Hat Safety Shield equipped! Blocks 1 hazard hit!');
+      }
+      this.notifyHud();
     });
   }
 
@@ -680,14 +829,49 @@ export class LevelScene extends Phaser.Scene {
     });
 
     this.physics.add.overlap(this.playerSprite, this.hazardsGroup, () => {
-      audioEngine.playSfx('error');
-      this.playerSprite.setPosition(70, 440);
-      this.playerSprite.setVelocity(0, 0);
-      this.cameras.main.shake(140, 0.006);
-      if (this.callbacks.onToast) {
-        this.callbacks.onToast('Zapped by an icy spark! Safe respawn — unlimited retries.');
-      }
+      this.handleHazardHit('Zapped by an icy floor spark!');
     });
+  }
+
+  spawnDrones(configs) {
+    this.droneGroup = this.physics.add.group({ allowGravity: false });
+    configs.forEach((cfg) => {
+      const sp = this.droneGroup.create(cfg.x, cfg.y, 'hazard_drone').setDepth(4);
+      sp.body.setSize(22, 18).setOffset(3, 3);
+      this.drones.push({
+        sprite: sp,
+        minX: cfg.minX,
+        maxX: cfg.maxX,
+        speed: cfg.speed || 100,
+        dir: 1,
+      });
+    });
+
+    this.physics.add.overlap(this.playerSprite, this.droneGroup, () => {
+      this.handleHazardHit('Hit by a patrolling arc drone!');
+    });
+  }
+
+  handleHazardHit(reason) {
+    const now = Date.now();
+    if (now < this.invulnUntil) return;
+
+    if (this.powerState.hasShield) {
+      this.powerState.hasShield = false;
+      this.invulnUntil = now + 2200;
+      audioEngine.playSfx('shieldBreak');
+      this.cameras.main.flash(180, 56, 189, 248);
+      this.callbacks.onToast?.('🛡️ Safety Shield absorbed the hit! (2s protection)');
+      this.notifyHud();
+      return;
+    }
+
+    this.invulnUntil = now + 1800;
+    audioEngine.playSfx('error');
+    this.playerSprite.setPosition(70, 440);
+    this.playerSprite.setVelocity(0, 0);
+    this.cameras.main.shake(150, 0.007);
+    this.callbacks.onToast?.(`${reason} Safe respawn — unlimited retries!`);
   }
 
   createAmbientParticles(env) {
@@ -746,10 +930,21 @@ export class LevelScene extends Phaser.Scene {
 
   notifyHud() {
     if (this.callbacks.onHudUpdate) {
+      const now = Date.now();
+      const activePowers = [];
+      if (this.powerState?.hasShield) activePowers.push('🛡️ Shield');
+      if (this.powerState?.jumpUntil > now) {
+        activePowers.push(`🪽 2x Jump ${Math.ceil((this.powerState.jumpUntil - now) / 1000)}s`);
+      }
+      if (this.powerState?.speedUntil > now) {
+        activePowers.push(`⚡ Turbo ${Math.ceil((this.powerState.speedUntil - now) / 1000)}s`);
+      }
+
       this.callbacks.onHudUpdate({
         collectedCount: this.collectedCount,
         collectiblesTarget: Number(this.levelData.collectiblesTarget || 4),
-        elapsedSeconds: Math.floor((Date.now() - this.levelStartTime) / 1000),
+        elapsedSeconds: Math.floor((now - this.levelStartTime) / 1000),
+        activePowers,
       });
     }
   }
@@ -782,14 +977,69 @@ export class LevelScene extends Phaser.Scene {
   update(_time, delta) {
     if (this.isModalPaused || !this.playerSprite?.body) return;
 
+    const dt = delta / 1000;
+    const now = Date.now();
+
     if (this.snowParticles) {
-      const dt = delta / 1000;
       for (const p of this.snowParticles) {
         p.dot.y += p.speed * dt;
         if (p.dot.y > WORLD_HEIGHT) {
           p.dot.y = -4;
           p.dot.x = Phaser.Math.Between(0, WORLD_WIDTH);
         }
+      }
+    }
+
+    // Update Moving Platforms and carry player smoothly when standing on top
+    for (const mp of this.movingPlats) {
+      mp.prevX = mp.sprite.x;
+      mp.prevY = mp.sprite.y;
+      if (mp.axis === 'x') {
+        mp.sprite.x += mp.speed * mp.dir * dt;
+        if (mp.sprite.x >= mp.max) {
+          mp.sprite.x = mp.max;
+          mp.dir = -1;
+        } else if (mp.sprite.x <= mp.min) {
+          mp.sprite.x = mp.min;
+          mp.dir = 1;
+        }
+      } else {
+        mp.sprite.y += mp.speed * mp.dir * dt;
+        if (mp.sprite.y >= mp.max) {
+          mp.sprite.y = mp.max;
+          mp.dir = -1;
+        } else if (mp.sprite.y <= mp.min) {
+          mp.sprite.y = mp.min;
+          mp.dir = 1;
+        }
+      }
+      mp.sprite.body.updateFromGameObject();
+
+      // Carry player if resting on top of this moving platform
+      const pb = this.playerSprite.body;
+      const mb = mp.sprite.body;
+      const onThisPlat =
+        (pb.blocked.down || pb.touching.down) &&
+        Math.abs(pb.bottom - mb.top) <= 8 &&
+        pb.right > mb.left &&
+        pb.left < mb.right;
+      if (onThisPlat) {
+        this.playerSprite.x += mp.sprite.x - mp.prevX;
+        this.playerSprite.y += mp.sprite.y - mp.prevY;
+      }
+    }
+
+    // Update Patrolling Spark / Security Drones
+    for (const d of this.drones) {
+      d.sprite.x += d.speed * d.dir * dt;
+      if (d.sprite.x >= d.maxX) {
+        d.sprite.x = d.maxX;
+        d.dir = -1;
+        d.sprite.setFlipX(true);
+      } else if (d.sprite.x <= d.minX) {
+        d.sprite.x = d.minX;
+        d.dir = 1;
+        d.sprite.setFlipX(false);
       }
     }
 
@@ -802,7 +1052,10 @@ export class LevelScene extends Phaser.Scene {
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
       Phaser.Input.Keyboard.JustDown(this.keys.w);
 
-    const speed = 250;
+    const hasTurbo = this.powerState.speedUntil > now;
+    const hasDoubleJump = this.powerState.jumpUntil > now;
+    const speed = hasTurbo ? 365 : 250;
+
     if (moveLeft) {
       this.playerSprite.setVelocityX(-speed);
       this.playerSprite.setFlipX(true);
@@ -813,24 +1066,46 @@ export class LevelScene extends Phaser.Scene {
       this.playerSprite.setVelocityX(0);
     }
 
+    // Visual feedback for Turbo & Invulnerability
+    if (now < this.invulnUntil) {
+      this.playerSprite.setAlpha(Math.floor(now / 90) % 2 === 0 ? 0.4 : 1);
+    } else {
+      this.playerSprite.setAlpha(1);
+    }
+    this.playerSprite.setTint(hasTurbo ? 0xfef08a : 0xffffff);
+
+    if (this.shieldAura) {
+      this.shieldAura.setVisible(this.powerState.hasShield);
+      if (this.powerState.hasShield) {
+        this.shieldAura.setPosition(this.playerSprite.x, this.playerSprite.y);
+      }
+    }
+
     const pRect = this.playerSprite.getBounds();
     const onLadder = this.ladders.some((r) => Phaser.Geom.Rectangle.Overlaps(r, pRect));
     const onGround = this.playerSprite.body.blocked.down || this.playerSprite.body.touching.down;
 
+    if (onGround || onLadder) {
+      this.jumpsUsed = 0;
+    }
+
+    const maxJumps = hasDoubleJump ? 2 : 1;
+    const jumpPower = hasDoubleJump ? -495 : -465;
+
     if (onLadder) {
       if (spaceJump) {
         this.playerSprite.body.allowGravity = true;
-        this.playerSprite.setVelocityY(-465);
+        this.playerSprite.setVelocityY(jumpPower);
+        this.jumpsUsed = 1;
         audioEngine.playSfx('jump');
         this.touchState.jump = false;
       } else if (moveUp) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(-200);
+        this.playerSprite.setVelocityY(-210);
       } else if (moveDown) {
         this.playerSprite.body.allowGravity = false;
-        this.playerSprite.setVelocityY(200);
+        this.playerSprite.setVelocityY(210);
       } else if (!onGround) {
-        // Hold steady on ladder without sliding down
         this.playerSprite.body.allowGravity = false;
         this.playerSprite.setVelocityY(0);
       } else {
@@ -838,9 +1113,10 @@ export class LevelScene extends Phaser.Scene {
       }
     } else {
       this.playerSprite.body.allowGravity = true;
-      if ((spaceJump || upJump) && onGround) {
-        this.playerSprite.setVelocityY(-465);
-        audioEngine.playSfx('jump');
+      if ((spaceJump || upJump) && this.jumpsUsed < maxJumps) {
+        this.playerSprite.setVelocityY(jumpPower);
+        this.jumpsUsed += 1;
+        audioEngine.playSfx(this.jumpsUsed === 2 ? 'powerup' : 'jump');
         this.touchState.jump = false;
       }
     }
