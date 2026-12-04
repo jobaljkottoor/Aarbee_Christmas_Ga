@@ -6,22 +6,194 @@ const WORLD_WIDTH = 1280;
 const WORLD_HEIGHT = 540;
 const GROUND_Y = 508;
 
-const ZONE_COORDS = {
-  'Left Floor': { x: 170, y: 472 },
-  'Left Corner': { x: 90, y: 472 },
-  'Left Vault Floor': { x: 210, y: 472 },
-  'Center Floor': { x: 640, y: 472 },
-  'Right Floor': { x: 1030, y: 472 },
-  'Left Upper Ledge': { x: 200, y: 342 },
-  'Upper Left Ledge': { x: 200, y: 342 },
-  'Upper Mezzanine': { x: 470, y: 312 },
-  'Center Platform': { x: 640, y: 272 },
-  'Upper Center': { x: 640, y: 272 },
-  'Upper Crane Platform': { x: 520, y: 232 },
-  'Right Platform': { x: 960, y: 332 },
-  'Right Lab Platform': { x: 960, y: 332 },
-  'Secret Alcove': { x: 1185, y: 222 },
-  'Right Alcove': { x: 1165, y: 472 },
+// Helper so 36x36 interactive objects sit flush on top of a 24px-tall platform centered at platY
+const onPlat = (platY) => platY - 30;
+
+const ENV_LAYOUTS = {
+  workshop: {
+    platforms: [
+      { x: 64, w: 256, y: 376 }, // Left Workshop Loft
+      { x: 420, w: 256, y: 336 }, // Center Drafting Mezzanine
+      { x: 770, w: 256, y: 376 }, // Right Toy & Gift Deck
+      { x: 1040, w: 192, y: 256 }, // High Secret Gift Alcove
+    ],
+    ladders: [
+      { x: 342, topY: 364, botY: 496 },
+      { x: 400, topY: 324, botY: 496 },
+      { x: 750, topY: 364, botY: 496 },
+      { x: 1020, topY: 244, botY: 376 },
+    ],
+    zones: {
+      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 245, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 920, y: onPlat(GROUND_Y) },
+      'Left Upper Ledge': { x: 192, y: onPlat(376) },
+      'Upper Left Ledge': { x: 192, y: onPlat(376) },
+      'Upper Mezzanine': { x: 548, y: onPlat(336) },
+      'Center Platform': { x: 548, y: onPlat(336) },
+      'Right Platform': { x: 898, y: onPlat(376) },
+      'Secret Alcove': { x: 1136, y: onPlat(256) },
+    },
+    collectibles: [
+      { x: 190, y: 334 },
+      { x: 548, y: 294 },
+      { x: 898, y: 334 },
+      { x: 700, y: 468 },
+      { x: 1136, y: 214 },
+      { x: 430, y: 468 },
+    ],
+    hazards: [],
+    fragmentPos: { x: 1165, y: onPlat(GROUND_Y) },
+    secretLabelPos: { x: 1136, y: 196 },
+  },
+
+  yard: {
+    platforms: [
+      { x: 70, w: 256, y: 376 }, // Left Crane Deck
+      { x: 440, w: 256, y: 268 }, // High Gantry Catwalk
+      { x: 770, w: 256, y: 376 }, // Right Yard Platform
+      { x: 1050, w: 192, y: 248 }, // Crane Tower Secret Alcove
+    ],
+    ladders: [
+      { x: 348, topY: 364, botY: 496 },
+      { x: 718, topY: 256, botY: 376 },
+      { x: 750, topY: 364, botY: 496 },
+      { x: 1032, topY: 236, botY: 376 },
+    ],
+    zones: {
+      'Left Corner': { x: 110, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 590, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 960, y: onPlat(GROUND_Y) },
+      'Left Upper Ledge': { x: 198, y: onPlat(376) },
+      'Upper Left Ledge': { x: 198, y: onPlat(376) },
+      'Upper Crane Platform': { x: 568, y: onPlat(268) },
+      'Center Platform': { x: 568, y: onPlat(268) },
+      'Right Platform': { x: 898, y: onPlat(376) },
+      'Secret Alcove': { x: 1146, y: onPlat(248) },
+    },
+    collectibles: [
+      { x: 198, y: 334 },
+      { x: 500, y: 226 },
+      { x: 635, y: 226 },
+      { x: 898, y: 334 },
+      { x: 1146, y: 206 },
+      { x: 310, y: 468 },
+    ],
+    hazards: [430, 820],
+    fragmentPos: { x: 1170, y: onPlat(GROUND_Y) },
+    secretLabelPos: { x: 1146, y: 188 },
+  },
+
+  dungeon: {
+    platforms: [
+      { x: 64, w: 256, y: 368 }, // Left Catwalk
+      { x: 455, w: 320, y: 304 }, // Center Gusset Bridge
+      { x: 860, w: 256, y: 368 }, // Right Steel Arch
+      { x: 1060, w: 192, y: 244 }, // Underground Blueprint Alcove
+    ],
+    ladders: [
+      { x: 342, topY: 356, botY: 496 },
+      { x: 434, topY: 292, botY: 496 },
+      { x: 840, topY: 356, botY: 496 },
+      { x: 1042, topY: 232, botY: 368 },
+    ],
+    zones: {
+      'Left Floor': { x: 200, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 615, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 980, y: onPlat(GROUND_Y) },
+      'Left Platform': { x: 140, y: onPlat(368) },
+      'Left Upper Ledge': { x: 245, y: onPlat(368) },
+      'Upper Left Ledge': { x: 245, y: onPlat(368) },
+      'Center Platform': { x: 615, y: onPlat(304) },
+      'Right Platform': { x: 960, y: onPlat(368) },
+      'Secret Alcove': { x: 1156, y: onPlat(244) },
+    },
+    collectibles: [
+      { x: 190, y: 326 },
+      { x: 540, y: 262 },
+      { x: 690, y: 262 },
+      { x: 960, y: 326 },
+      { x: 520, y: 468 },
+      { x: 1156, y: 202 },
+    ],
+    hazards: [],
+    fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
+    secretLabelPos: { x: 1156, y: 184 },
+  },
+
+  lab: {
+    platforms: [
+      { x: 70, w: 256, y: 368 }, // Left Server Deck
+      { x: 470, w: 256, y: 268 }, // Center Holo-Gantry
+      { x: 850, w: 256, y: 356 }, // Right Lab Deck
+      { x: 1060, w: 192, y: 236 }, // High R&D Macro Alcove
+    ],
+    ladders: [
+      { x: 348, topY: 356, botY: 496 },
+      { x: 450, topY: 256, botY: 496 },
+      { x: 830, topY: 344, botY: 496 },
+      { x: 1042, topY: 224, botY: 356 },
+    ],
+    zones: {
+      'Left Floor': { x: 190, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 600, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 970, y: onPlat(GROUND_Y) },
+      'Left Upper Ledge': { x: 198, y: onPlat(368) },
+      'Upper Left Ledge': { x: 198, y: onPlat(368) },
+      'Upper Center': { x: 598, y: onPlat(268) },
+      'Center Platform': { x: 598, y: onPlat(268) },
+      'Right Lab Platform': { x: 978, y: onPlat(356) },
+      'Right Platform': { x: 978, y: onPlat(356) },
+      'Secret Alcove': { x: 1156, y: onPlat(236) },
+    },
+    collectibles: [
+      { x: 198, y: 326 },
+      { x: 598, y: 226 },
+      { x: 978, y: 314 },
+      { x: 700, y: 468 },
+      { x: 1156, y: 194 },
+      { x: 290, y: 468 },
+    ],
+    hazards: [405, 785],
+    fragmentPos: { x: 1175, y: onPlat(GROUND_Y) },
+    secretLabelPos: { x: 1156, y: 176 },
+  },
+
+  vault: {
+    platforms: [
+      { x: 90, w: 256, y: 376 }, // Left Golden Balcony
+      { x: 480, w: 320, y: 304 }, // Center Master Blueprint Pedestal
+      { x: 934, w: 256, y: 376 }, // Right Golden Balcony
+    ],
+    ladders: [
+      { x: 368, topY: 364, botY: 496 },
+      { x: 460, topY: 292, botY: 496 },
+      { x: 820, topY: 292, botY: 496 },
+      { x: 914, topY: 364, botY: 496 },
+    ],
+    zones: {
+      'Left Vault Floor': { x: 220, y: onPlat(GROUND_Y) },
+      'Left Floor': { x: 220, y: onPlat(GROUND_Y) },
+      'Center Floor': { x: 640, y: onPlat(GROUND_Y) },
+      'Right Floor': { x: 1020, y: onPlat(GROUND_Y) },
+      'Left Upper Ledge': { x: 218, y: onPlat(376) },
+      'Center Platform': { x: 570, y: onPlat(304) },
+      'Right Platform': { x: 1062, y: onPlat(376) },
+      'Right Alcove': { x: 1062, y: onPlat(376) },
+      'Secret Alcove': { x: 1062, y: onPlat(376) },
+    },
+    collectibles: [
+      { x: 218, y: 334 },
+      { x: 560, y: 262 },
+      { x: 720, y: 262 },
+      { x: 1062, y: 334 },
+    ],
+    hazards: [],
+    fragmentPos: { x: 640, y: onPlat(304) }, // Right atop the Master Vault Pedestal!
+    secretLabelPos: null,
+  },
 };
 
 export class LevelScene extends Phaser.Scene {
@@ -65,6 +237,8 @@ export class LevelScene extends Phaser.Scene {
     this.callbacks = callbacks || {};
     this.levelStartTime = Date.now();
     this.collectedCount = 0;
+    this.envId = ENV_LAYOUTS[level.environment] ? level.environment : 'workshop';
+    this.layout = ENV_LAYOUTS[this.envId];
 
     generatePixelTextures(this, content.assets || []);
 
@@ -72,19 +246,19 @@ export class LevelScene extends Phaser.Scene {
     this.physics.world.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
     this.cameras.main.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    this.drawEnvironmentBackdrop(level.environment || 'workshop');
+    this.drawEnvironmentBackdrop(this.envId);
 
-    // Platforms
+    // Platforms & Ladders
     this.platforms = this.physics.add.staticGroup();
     this.ladders = [];
-    this.buildLevelLayout(level.environment || 'workshop');
+    this.buildLevelLayout(this.envId);
 
     // Player Sprite
     const charKey = `player_${player?.characterId || 'holly'}`;
     const texKey = this.textures.exists(charKey) ? charKey : 'player_holly';
-    this.playerSprite = this.physics.add.sprite(95, 430, texKey);
+    this.playerSprite = this.physics.add.sprite(70, 440, texKey).setDepth(5);
     this.playerSprite.setCollideWorldBounds(true);
-    this.playerSprite.setBounce(0.05);
+    this.playerSprite.setBounce(0.03);
     this.playerSprite.body.setSize(22, 34).setOffset(5, 5);
     this.physics.add.collider(this.playerSprite, this.platforms);
 
@@ -96,13 +270,12 @@ export class LevelScene extends Phaser.Scene {
     this.spawnLevelInteractives();
     this.spawnCollectibles(Number(level.collectiblesTarget || 4));
 
-    if (level.hasHazards) {
-      this.spawnHazards(level.environment);
+    if (level.hasHazards && this.layout.hazards.length) {
+      this.spawnHazards(this.layout.hazards);
     }
 
-    // Snowfall particles inside snowy yard or workshop skylight
     if (!content.settings?.reducedAnimation) {
-      this.createAmbientParticles(level.environment);
+      this.createAmbientParticles(this.envId);
     }
 
     // Input
@@ -157,20 +330,20 @@ export class LevelScene extends Phaser.Scene {
   }
 
   drawEnvironmentBackdrop(env) {
-    const g = this.add.graphics();
+    const g = this.add.graphics().setDepth(0);
     const bgColors = {
-      workshop: [0x141d35, 0x221c38],
-      yard: [0x09162e, 0x162b4d],
-      dungeon: [0x0f1522, 0x1a2234],
-      lab: [0x071828, 0x0e2a45],
-      vault: [0x1b122b, 0x2d1a3e],
+      workshop: [0x131d38, 0x261a36],
+      yard: [0x07142b, 0x152c4e],
+      dungeon: [0x0e131f, 0x1b2336],
+      lab: [0x061726, 0x0d2b47],
+      vault: [0x1c112b, 0x331c3d],
     };
     const [topC, botC] = bgColors[env] || bgColors.workshop;
     g.fillGradientStyle(topC, topC, botC, botC, 1);
     g.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
 
-    // Subtle blueprint / structural background grid
-    g.lineStyle(1, 0x3b82f6, env === 'lab' ? 0.16 : 0.08);
+    // Subtle structural blueprint grid
+    g.lineStyle(1, 0x3b82f6, env === 'lab' ? 0.16 : 0.07);
     for (let x = 0; x < WORLD_WIDTH; x += 40) {
       g.lineBetween(x, 0, x, WORLD_HEIGHT);
     }
@@ -178,119 +351,191 @@ export class LevelScene extends Phaser.Scene {
       g.lineBetween(0, y, WORLD_WIDTH, y);
     }
 
-    // Environment-specific architectural pixel backdrops
     if (env === 'workshop') {
-      // Steel roof trusses & festive Christmas bunting
-      g.lineStyle(3, 0x64748b, 0.45);
-      for (let x = 40; x < WORLD_WIDTH; x += 160) {
-        g.strokeRect(x, 22, 140, 42);
-        g.lineBetween(x, 22, x + 70, 64);
-        g.lineBetween(x + 70, 64, x + 140, 22);
+      // Warm timber dado wall & roof steel trusses
+      g.fillStyle(0x2d1d18, 0.55);
+      g.fillRect(0, 420, WORLD_WIDTH, 88);
+      g.lineStyle(3, 0x78350f, 0.8);
+      g.lineBetween(0, 420, WORLD_WIDTH, 420);
+
+      // Steel roof trusses
+      g.lineStyle(3, 0x64748b, 0.55);
+      for (let x = 20; x < WORLD_WIDTH; x += 160) {
+        g.strokeRect(x, 18, 144, 40);
+        g.lineBetween(x, 18, x + 72, 58);
+        g.lineBetween(x + 72, 58, x + 144, 18);
       }
-      // Warm glowing windows
-      for (let x = 140; x < WORLD_WIDTH; x += 280) {
-        g.fillStyle(0xfef08a, 0.14);
-        g.fillRect(x, 110, 76, 96);
-        g.lineStyle(3, 0x78350f, 0.7);
-        g.strokeRect(x, 110, 76, 96);
+
+      // Festive string lights under trusses
+      const bulbColors = [0xff4757, 0x2ed573, 0xf5c542, 0x70a1ff];
+      for (let x = 35, i = 0; x < WORLD_WIDTH; x += 48, i++) {
+        g.fillStyle(bulbColors[i % 4], 0.9);
+        g.fillCircle(x, 66 + (i % 2) * 5, 4);
       }
+
+      // Cozy snowy arched workshop windows
+      for (let x = 130; x < WORLD_WIDTH; x += 320) {
+        g.fillStyle(0x0b162c, 0.9);
+        g.fillRect(x, 105, 86, 105);
+        g.fillStyle(0xfef08a, 0.16);
+        g.fillRect(x + 6, 111, 74, 93);
+        g.lineStyle(3, 0x92400e, 0.9);
+        g.strokeRect(x, 105, 86, 105);
+        g.lineBetween(x + 43, 105, x + 43, 210);
+        g.lineBetween(x, 155, x + 86, 155);
+      }
+
+      // Decorative workshop Christmas tree in background
+      this.add.image(715, 478, 'obj_christmas_tree').setScale(1.6).setAlpha(0.7).setDepth(1);
     } else if (env === 'yard') {
-      // Snowy mountains & overhead crane silhouette
-      g.fillStyle(0x1e3a5f, 0.65);
-      g.fillTriangle(80, 488, 280, 220, 480, 488);
-      g.fillTriangle(420, 488, 690, 170, 960, 488);
-      g.fillTriangle(820, 488, 1080, 240, 1280, 488);
-      // Gantry crane girder across top
-      g.fillStyle(0xb45309, 0.65);
-      g.fillRect(100, 62, 1060, 22);
-      g.fillStyle(0x475569, 0.8);
-      g.fillRect(160, 62, 18, 440);
-      g.fillRect(1060, 62, 18, 440);
+      // Starry Arctic night & crescent moon
+      g.fillStyle(0xfef9c3, 0.9);
+      g.fillCircle(1040, 88, 28);
+      g.fillStyle(0x09162e, 1);
+      g.fillCircle(1052, 82, 24);
+      for (let i = 0; i < 40; i++) {
+        g.fillStyle(0xffffff, 0.65);
+        g.fillRect((i * 197) % WORLD_WIDTH, 18 + ((i * 89) % 170), 2, 2);
+      }
+      // Snow mountains
+      g.fillStyle(0x1e3a5f, 0.72);
+      g.fillTriangle(40, 496, 260, 210, 480, 496);
+      g.fillTriangle(380, 496, 650, 165, 920, 496);
+      g.fillTriangle(780, 496, 1040, 220, 1280, 496);
+      // Snow caps
+      g.fillStyle(0xe2e8f0, 0.65);
+      g.fillTriangle(260, 210, 210, 275, 310, 275);
+      g.fillTriangle(650, 165, 595, 235, 705, 235);
+      // Overhead steel gantry crane girder
+      g.fillStyle(0xd97706, 0.8);
+      g.fillRect(70, 52, 1140, 24);
+      g.fillStyle(0x475569, 0.85);
+      g.fillRect(120, 52, 20, 444);
+      g.fillRect(1140, 52, 20, 444);
     } else if (env === 'dungeon') {
-      // Underground riveted steel columns & stone arches
-      g.fillStyle(0x1e293b, 0.75);
-      for (let x = 60; x < WORLD_WIDTH; x += 240) {
-        g.fillRect(x, 40, 32, 460);
-        g.fillStyle(0x334155, 0.85);
-        g.fillRect(x - 10, 40, 52, 18);
-        g.fillStyle(0x1e293b, 0.75);
+      // Underground stone arches, riveted steel columns & warm torches
+      for (let x = 70; x < WORLD_WIDTH; x += 260) {
+        g.fillStyle(0x1e293b, 0.88);
+        g.fillRect(x, 30, 34, 466);
+        g.fillStyle(0x334155, 0.9);
+        g.fillRect(x - 10, 30, 54, 18);
+        // Torch sconce
+        g.fillStyle(0x78350f, 1);
+        g.fillRect(x + 44, 175, 8, 18);
+        g.fillStyle(0xf59e0b, 0.85);
+        g.fillCircle(x + 48, 168, 9);
+        g.fillStyle(0xfef08a, 0.9);
+        g.fillCircle(x + 48, 168, 4);
       }
+      // Blueprint wall murals
+      g.lineStyle(2, 0x38bdf8, 0.35);
+      g.strokeRect(520, 100, 180, 100);
+      g.lineBetween(535, 175, 685, 125);
+      g.lineBetween(535, 125, 685, 175);
     } else if (env === 'lab') {
-      // Server cabinets & glowing cyan monitors
-      for (let x = 110; x < WORLD_WIDTH; x += 260) {
-        g.fillStyle(0x0f172a, 0.9);
-        g.fillRect(x, 120, 64, 160);
-        g.fillStyle(0x38bdf8, 0.5);
-        g.fillRect(x + 10, 136, 44, 12);
-        g.fillStyle(0x22c55e, 0.65);
-        g.fillRect(x + 10, 160, 14, 6);
+      // Server cabinets, cyan holo blueprint sleigh & blinking status LEDs
+      for (let x = 100; x < WORLD_WIDTH; x += 290) {
+        g.fillStyle(0x0f172a, 0.95);
+        g.fillRect(x, 120, 68, 170);
+        g.lineStyle(2, 0x0284c7, 0.65);
+        g.strokeRect(x, 120, 68, 170);
+        g.fillStyle(0x38bdf8, 0.55);
+        g.fillRect(x + 10, 136, 48, 12);
+        g.fillStyle(0x22c55e, 0.75);
+        g.fillRect(x + 12, 162, 12, 6);
+        g.fillStyle(0xf5c542, 0.75);
+        g.fillRect(x + 30, 162, 12, 6);
       }
+      // Central Holographic Blueprint Display
+      g.fillStyle(0x082f49, 0.55);
+      g.fillRect(490, 72, 240, 118);
+      g.lineStyle(2, 0x38bdf8, 0.75);
+      g.strokeRect(490, 72, 240, 118);
+      this.add
+        .text(610, 130, 'R&D HOLO-MODEL\nCHECK: ACTIVE', {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#7dd3fc',
+          align: 'center',
+        })
+        .setOrigin(0.5)
+        .setDepth(1);
     } else if (env === 'vault') {
-      // Golden Christmas Vault arches & giant blueprint seal
-      g.lineStyle(4, 0xf5c542, 0.35);
-      g.strokeCircle(640, 220, 130);
-      g.strokeCircle(640, 220, 96);
+      // Golden Christmas Vault pillars, royal arch & master blueprint seal
+      for (let x = 80; x < WORLD_WIDTH; x += 270) {
+        g.fillStyle(0x78350f, 0.75);
+        g.fillRect(x, 40, 32, 456);
+        g.fillStyle(0xf5c542, 0.6);
+        g.fillRect(x - 6, 40, 44, 14);
+      }
+      g.lineStyle(5, 0xf5c542, 0.45);
+      g.strokeCircle(640, 175, 108);
+      g.lineStyle(2, 0xfef08a, 0.4);
+      g.strokeCircle(640, 175, 84);
       g.fillStyle(0xf5c542, 0.08);
-      g.fillCircle(640, 220, 130);
+      g.fillCircle(640, 175, 108);
     }
   }
 
-  addPlatformStrip(xStart, width, y, theme) {
+  addPlatformStrip(xStart, width, y, theme, isOneWay = true) {
     const tex = `plat_${theme}`;
     const count = Math.ceil(width / 64);
     for (let i = 0; i < count; i++) {
-      const tile = this.platforms.create(xStart + i * 64 + 32, y, tex);
+      const tile = this.platforms.create(xStart + i * 64 + 32, y, tex).setDepth(2);
       tile.refreshBody();
+      if (isOneWay && tile.body) {
+        // One-way platform: solid on top, passable when climbing ladder or jumping up from below!
+        tile.body.checkCollision.down = false;
+        tile.body.checkCollision.left = false;
+        tile.body.checkCollision.right = false;
+      }
     }
   }
 
-  addLadder(x, topY, bottomY) {
-    for (let y = topY; y < bottomY; y += 32) {
-      this.add.image(x, y + 16, 'ladder_tile').setDepth(1);
+  addLadder(x, topY, botY) {
+    for (let y = topY; y < botY; y += 32) {
+      this.add.image(x, y + 16, 'ladder_tile').setDepth(2);
     }
-    this.ladders.push(new Phaser.Geom.Rectangle(x - 18, topY - 10, 36, bottomY - topY + 20));
+    // Extend climbable hitbox slightly above topY so player steps smoothly onto the platform top
+    this.ladders.push(new Phaser.Geom.Rectangle(x - 20, topY - 26, 40, botY - topY + 34));
   }
 
   buildLevelLayout(env) {
-    // Full ground floor
-    this.addPlatformStrip(0, WORLD_WIDTH, GROUND_Y, env);
+    // Solid ground floor
+    this.addPlatformStrip(0, WORLD_WIDTH, GROUND_Y, env, false);
 
-    // Multi-tier platforms reachable comfortably by jumping or ladders
-    // Left Upper Ledge
-    this.addPlatformStrip(90, 256, 380, env);
-    // Center Mezzanine
-    this.addPlatformStrip(390, 256, 345, env);
-    // Upper Center / Crane Platform
-    this.addPlatformStrip(510, 256, 295, env);
-    // Right Platform
-    this.addPlatformStrip(860, 256, 365, env);
-    // Secret Alcove (high right ledge)
-    this.addPlatformStrip(1090, 190, 255, env);
+    // Environment-specific one-way platforms & edge ladders
+    for (const p of this.layout.platforms) {
+      this.addPlatformStrip(p.x, p.w, p.y, env, true);
+    }
+    for (const l of this.layout.ladders) {
+      this.addLadder(l.x, l.topY, l.botY);
+    }
 
-    // Ladders for effortless vertical accessibility
-    this.addLadder(330, 375, GROUND_Y - 12);
-    this.addLadder(875, 360, GROUND_Y - 12);
-    this.addLadder(1095, 250, 365);
-
-    // Decorative secret room banner on high right ledge
-    this.add
-      .text(1185, 192, 'SECRET\nALCOVE', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#f5c542',
-        align: 'center',
-      })
-      .setOrigin(0.5)
-      .setAlpha(0.75);
+    if (this.layout.secretLabelPos) {
+      this.add
+        .text(this.layout.secretLabelPos.x, this.layout.secretLabelPos.y, '★ SECRET ALCOVE', {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#f5c542',
+          backgroundColor: '#081224',
+          padding: { x: 4, y: 2 },
+        })
+        .setOrigin(0.5)
+        .setDepth(2);
+    }
   }
 
   allocatePosition(zoneName) {
-    const base = ZONE_COORDS[zoneName] || ZONE_COORDS['Center Floor'];
+    const base =
+      this.layout.zones[zoneName] ||
+      this.layout.zones['Center Floor'] || { x: 640, y: onPlat(GROUND_Y) };
     const count = this.zoneUsage[zoneName] || 0;
     this.zoneUsage[zoneName] = count + 1;
-    const offset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.ceil(count / 2) * 58;
+    // Generous 96px horizontal offset so badges never overlap
+    const offset = count === 0 ? 0 : (count % 2 === 1 ? 1 : -1) * Math.ceil(count / 2) * 96;
     return {
-      x: Phaser.Math.Clamp(base.x + offset, 60, WORLD_WIDTH - 60),
+      x: Phaser.Math.Clamp(base.x + offset, 65, WORLD_WIDTH - 65),
       y: base.y,
     };
   }
@@ -315,7 +560,7 @@ export class LevelScene extends Phaser.Scene {
           fontSize: '11px',
           backgroundColor: '#081224',
           color: solved ? '#6ef0a5' : '#f5c542',
-          padding: { x: 4, y: 2 },
+          padding: { x: 5, y: 2 },
         })
         .setOrigin(0.5)
         .setDepth(4);
@@ -351,7 +596,7 @@ export class LevelScene extends Phaser.Scene {
             fontSize: '11px',
             backgroundColor: '#081224',
             color: found ? '#6ef0a5' : labelColor,
-            padding: { x: 4, y: 2 },
+            padding: { x: 5, y: 2 },
           }
         )
         .setOrigin(0.5)
@@ -368,11 +613,10 @@ export class LevelScene extends Phaser.Scene {
     });
 
     // Spawn Blueprint Fragment Exit Pedestal
-    const fragX = 1140;
-    const fragY = 472;
-    this.fragmentSprite = this.add.sprite(fragX, fragY, 'blueprint_fragment').setDepth(4);
+    const fragPos = this.layout.fragmentPos || { x: 1165, y: onPlat(GROUND_Y) };
+    this.fragmentSprite = this.add.sprite(fragPos.x, fragPos.y, 'blueprint_fragment').setDepth(4);
     this.fragmentBadge = this.add
-      .text(fragX, fragY - 32, 'BLUEPRINT FRAGMENT', {
+      .text(fragPos.x, fragPos.y - 32, 'BLUEPRINT FRAGMENT', {
         fontFamily: 'monospace',
         fontSize: '11px',
         backgroundColor: '#081224',
@@ -384,7 +628,7 @@ export class LevelScene extends Phaser.Scene {
 
     this.tweens.add({
       targets: this.fragmentSprite,
-      y: fragY - 7,
+      y: fragPos.y - 7,
       duration: 900,
       yoyo: true,
       repeat: -1,
@@ -396,24 +640,17 @@ export class LevelScene extends Phaser.Scene {
       data: { id: `frag-${lvlId}`, name: this.levelData.fragmentName },
       sprite: this.fragmentSprite,
       badge: this.fragmentBadge,
-      x: fragX,
-      y: fragY,
+      x: fragPos.x,
+      y: fragPos.y,
     });
   }
 
   spawnCollectibles(count) {
     this.collectibleGroup = this.physics.add.group({ allowGravity: false });
-    const spots = [
-      { x: 250, y: 344 },
-      { x: 470, y: 308 },
-      { x: 640, y: 258 },
-      { x: 960, y: 328 },
-      { x: 760, y: 470 },
-      { x: 350, y: 470 },
-    ];
+    const spots = this.layout.collectibles || [];
     for (let i = 0; i < Math.min(count, spots.length); i++) {
       const s = spots[i];
-      const item = this.collectibleGroup.create(s.x, s.y, 'collectible_steel');
+      const item = this.collectibleGroup.create(s.x, s.y, 'collectible_steel').setDepth(3);
       this.tweens.add({
         targets: item,
         y: s.y - 6,
@@ -435,17 +672,16 @@ export class LevelScene extends Phaser.Scene {
     });
   }
 
-  spawnHazards(env) {
+  spawnHazards(spots) {
     this.hazardsGroup = this.physics.add.staticGroup();
-    const spots = env === 'yard' ? [420, 740] : [530, 810];
     spots.forEach((x) => {
-      const hz = this.hazardsGroup.create(x, GROUND_Y - 18, 'hazard_spark');
+      const hz = this.hazardsGroup.create(x, GROUND_Y - 22, 'hazard_spark').setDepth(3);
       hz.refreshBody();
     });
 
     this.physics.add.overlap(this.playerSprite, this.hazardsGroup, () => {
       audioEngine.playSfx('error');
-      this.playerSprite.setPosition(95, 430);
+      this.playerSprite.setPosition(70, 440);
       this.playerSprite.setVelocity(0, 0);
       this.cameras.main.shake(140, 0.006);
       if (this.callbacks.onToast) {
@@ -457,7 +693,7 @@ export class LevelScene extends Phaser.Scene {
   createAmbientParticles(env) {
     const color = env === 'vault' ? 0xf5c542 : env === 'lab' ? 0x38bdf8 : 0xf4f7fb;
     this.snowParticles = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 38; i++) {
       const dot = this.add
         .rectangle(
           Phaser.Math.Between(0, WORLD_WIDTH),
@@ -468,7 +704,7 @@ export class LevelScene extends Phaser.Scene {
           0.55
         )
         .setDepth(2);
-      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(18, 48) });
+      this.snowParticles.push({ dot, speed: Phaser.Math.FloatBetween(18, 46) });
     }
   }
 
@@ -477,10 +713,7 @@ export class LevelScene extends Phaser.Scene {
     const gatePuzzles = (this.contentData.puzzles || []).filter(
       (p) => p.active && p.levelId === lvlId && p.isGatekeeper
     );
-    const allGateSolved = gatePuzzles.every((p) =>
-      this.playerProfile.progress.solvedPuzzles.includes(p.id)
-    );
-    return allGateSolved;
+    return gatePuzzles.every((p) => this.playerProfile.progress.solvedPuzzles.includes(p.id));
   }
 
   updateFragmentState() {
@@ -549,7 +782,6 @@ export class LevelScene extends Phaser.Scene {
   update(_time, delta) {
     if (this.isModalPaused || !this.playerSprite?.body) return;
 
-    // Ambient snowfall update
     if (this.snowParticles) {
       const dt = delta / 1000;
       for (const p of this.snowParticles) {
@@ -565,13 +797,12 @@ export class LevelScene extends Phaser.Scene {
     const moveRight = this.cursors.right.isDown || this.keys.d.isDown || this.touchState.right;
     const moveUp = this.cursors.up.isDown || this.keys.w.isDown || this.touchState.up;
     const moveDown = this.cursors.down.isDown || this.keys.s.isDown || this.touchState.down;
-    const jumpPressed =
-      Phaser.Input.Keyboard.JustDown(this.keys.space) ||
+    const spaceJump = Phaser.Input.Keyboard.JustDown(this.keys.space) || this.touchState.jump;
+    const upJump =
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
-      Phaser.Input.Keyboard.JustDown(this.keys.w) ||
-      this.touchState.jump;
+      Phaser.Input.Keyboard.JustDown(this.keys.w);
 
-    const speed = 240;
+    const speed = 250;
     if (moveLeft) {
       this.playerSprite.setVelocityX(-speed);
       this.playerSprite.setFlipX(true);
@@ -582,17 +813,32 @@ export class LevelScene extends Phaser.Scene {
       this.playerSprite.setVelocityX(0);
     }
 
-    // Ladder climbing check
     const pRect = this.playerSprite.getBounds();
     const onLadder = this.ladders.some((r) => Phaser.Geom.Rectangle.Overlaps(r, pRect));
+    const onGround = this.playerSprite.body.blocked.down || this.playerSprite.body.touching.down;
 
-    if (onLadder && (moveUp || moveDown)) {
-      this.playerSprite.body.allowGravity = false;
-      this.playerSprite.setVelocityY(moveUp ? -180 : 180);
+    if (onLadder) {
+      if (spaceJump) {
+        this.playerSprite.body.allowGravity = true;
+        this.playerSprite.setVelocityY(-465);
+        audioEngine.playSfx('jump');
+        this.touchState.jump = false;
+      } else if (moveUp) {
+        this.playerSprite.body.allowGravity = false;
+        this.playerSprite.setVelocityY(-200);
+      } else if (moveDown) {
+        this.playerSprite.body.allowGravity = false;
+        this.playerSprite.setVelocityY(200);
+      } else if (!onGround) {
+        // Hold steady on ladder without sliding down
+        this.playerSprite.body.allowGravity = false;
+        this.playerSprite.setVelocityY(0);
+      } else {
+        this.playerSprite.body.allowGravity = true;
+      }
     } else {
       this.playerSprite.body.allowGravity = true;
-      const onGround = this.playerSprite.body.blocked.down || this.playerSprite.body.touching.down;
-      if (jumpPressed && onGround) {
+      if ((spaceJump || upJump) && onGround) {
         this.playerSprite.setVelocityY(-465);
         audioEngine.playSfx('jump');
         this.touchState.jump = false;
@@ -601,7 +847,7 @@ export class LevelScene extends Phaser.Scene {
 
     // Nearest Interactive Detection
     let closest = null;
-    let bestDist = 66;
+    let bestDist = 72;
     for (const item of this.interactives) {
       const dist = Phaser.Math.Distance.Between(
         this.playerSprite.x,
