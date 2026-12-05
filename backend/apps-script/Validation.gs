@@ -83,7 +83,7 @@ function validateRunSubmission_(payload) {
     return { ok: false, error: 'XP failed server sanity bounds.' };
   }
   if (levelsCompleted.length < GAME_RULES.REQUIRED_LEVELS_COUNT) {
-    return { ok: false, error: 'All 5 levels must be completed before submitting.' };
+    return { ok: false, error: 'All runner zones must be completed before submitting.' };
   }
   if (isNaN(challengesCompleted) || challengesCompleted < 0 || challengesCompleted > 30) {
     return { ok: false, error: 'Invalid challenge count.' };

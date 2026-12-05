@@ -44,7 +44,7 @@ function mountPosterPage() {
           <div style="font-size:52px;margin-bottom:8px;">🎅🔒🎁</div>
           <h1 class="pixel-heading" style="font-size:18px;">UNLOCK YOUR CHRISTMAS INVITATION</h1>
           <p style="font-size:15px;color:#dbeafe;line-height:1.6;">
-            Complete all 5 stages of <strong>Santa's Christmas Run</strong> to earn a single-use <code>SANTA-XXXX-XXXX</code> code and reveal the official Aarbee Structures Christmas Invitation!
+            Complete <strong>Santa's Christmas Run</strong> to earn a single-use <code>SANTA-XXXX-XXXX</code> code and reveal the official Aarbee Structures Christmas Invitation!
           </p>
           <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:18px 0;">
             <input type="text" class="retro-input" id="unlock-code-input" value="${escapeHtml(initialCode)}"

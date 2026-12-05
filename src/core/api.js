@@ -119,6 +119,10 @@ export const apiClient = {
     challengesCompleted,
     collisions,
     levelsCompleted,
+    giftsCollected = 0,
+    starsCollected = 0,
+    blueprintsCollected = 0,
+    obstaclesAvoided = 0,
   }) {
     if (!isBackendConfigured() || sessionToken === 'LOCAL') {
       const code = generateLocalPreviewCode();
@@ -129,6 +133,10 @@ export const apiClient = {
         nickname,
         totalTimeMs,
         xp,
+        giftsCollected,
+        starsCollected,
+        blueprintsCollected,
+        obstaclesAvoided,
         status: 'UNUSED',
         createdAt: new Date().toISOString(),
       });
@@ -152,6 +160,10 @@ export const apiClient = {
       challengesCompleted,
       collisions,
       levelsCompleted,
+      giftsCollected,
+      starsCollected,
+      blueprintsCollected,
+      obstaclesAvoided,
     });
   },
 

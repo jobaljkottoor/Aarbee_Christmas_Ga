@@ -1,20 +1,41 @@
 /**
- * 16-Bit Chiptune Web Audio Engine + Custom Audio Asset Support
- * Requires zero external sound files to work out-of-the-box.
+ * Hybrid CC0 Audio + 16-Bit Chiptune Web Audio Engine
+ * Plays downloaded CC0 OGG/MP3 assets locally from ./assets/packs/
+ * with automatic Web Audio chiptune synthesis fallback.
  */
+
+const CC0_SFX_MAP = {
+  jump: './assets/packs/oga-8bit-sfx/Jump__001.ogg',
+  collect: './assets/packs/oga-8bit-sfx/Pickup__004.ogg',
+  powerup: './assets/packs/oga-8bit-sfx/Powerup__002.ogg',
+  hurt: './assets/packs/oga-8bit-sfx/Ouch__002.ogg',
+  interact: './assets/packs/oga-8bit-sfx/Menu__001.ogg',
+  term: './assets/packs/kenney-music-jingles/jingles_NES06.ogg',
+  levelComplete: './assets/packs/kenney-music-jingles/jingles_NES03.ogg',
+  celebration: './assets/packs/kenney-music-jingles/jingles_NES13.ogg',
+  giftOpen: './assets/packs/kenney-music-jingles/jingles_NES10.ogg',
+};
+
+const CC0_MUSIC_TRACKS = {
+  village: './assets/packs/oga-christmas-music/JingleBells_0.mp3',
+  steel: './assets/packs/oga-christmas-music/christmass_0.mp3',
+  aarbee: './assets/packs/oga-christmas-music/JingleBells_0.mp3',
+};
 
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.musicEnabled = true;
     this.sfxEnabled = true;
-    this.volume = 0.5;
+    this.volume = 0.55;
     this.musicTimer = null;
     this.noteIndex = 0;
     this.isPlayingMusic = false;
     this.musicMood = 'village';
     this.customMusicElement = null;
     this.customMusicUrl = null;
+    this.activeTrackUrl = null;
+    this.sfxCache = new Map();
   }
 
   setMusicMood(mood = 'village') {
@@ -22,6 +43,9 @@ class AudioEngine {
     if (this.musicMood === next) return;
     this.musicMood = next;
     this.noteIndex = 0;
+    if (this.isPlayingMusic && !this.customMusicUrl) {
+      this.startMusic();
+    }
   }
 
   ensureContext() {
@@ -49,7 +73,7 @@ class AudioEngine {
       }
     }
     if (this.customMusicElement) {
-      this.customMusicElement.volume = this.volume * 0.6;
+      this.customMusicElement.volume = this.volume * 0.45;
     }
     if (!this.musicEnabled) {
       this.stopMusic();
@@ -78,22 +102,45 @@ class AudioEngine {
     osc.stop(now + duration + 0.02);
   }
 
+  playAudioFile(url, volScale = 0.75) {
+    if (typeof Audio === 'undefined' || !url) return false;
+    try {
+      let base = this.sfxCache.get(url);
+      if (!base) {
+        base = new Audio(url);
+        base.preload = 'auto';
+        this.sfxCache.set(url, base);
+      }
+      const clone = base.cloneNode(true);
+      clone.volume = Math.max(0, Math.min(1, this.volume * volScale));
+      const p = clone.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {});
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   playSfx(name, customAudioUrl = null) {
     if (!this.sfxEnabled) return;
     if (customAudioUrl) {
-      try {
-        const audio = new Audio(customAudioUrl);
-        audio.volume = this.volume;
-        audio.play().catch(() => {});
-        return;
-      } catch {
-        // fallback to chiptune
-      }
+      if (this.playAudioFile(customAudioUrl, 0.85)) return;
     }
+    const cc0File = CC0_SFX_MAP[name];
+    if (cc0File && this.playAudioFile(cc0File, name === 'celebration' || name === 'giftOpen' ? 0.8 : 0.65)) {
+      return;
+    }
+
     switch (name) {
       case 'jump':
         this.playTone(300, 0.07, 'triangle', 0.18, 0);
         this.playTone(480, 0.09, 'triangle', 0.16, 0.04);
+        break;
+      case 'slide':
+        this.playTone(260, 0.06, 'sine', 0.15, 0);
+        this.playTone(170, 0.09, 'sine', 0.12, 0.04);
         break;
       case 'spring':
         this.playTone(330, 0.06, 'sine', 0.2, 0);
@@ -108,7 +155,8 @@ class AudioEngine {
         this.playTone(880, 0.14, 'square', 0.18, 0.07);
         break;
       case 'powerup':
-        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
+      case 'term':
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
           this.playTone(f, 0.08, 'square', 0.17, idx * 0.045);
         });
         break;
@@ -124,11 +172,6 @@ class AudioEngine {
         this.playTone(523.25, 0.1, 'square', 0.18, 0);
         this.playTone(659.25, 0.1, 'square', 0.18, 0.09);
         this.playTone(783.99, 0.16, 'square', 0.2, 0.18);
-        break;
-      case 'easterEgg':
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-          this.playTone(f, 0.12, 'square', 0.18, idx * 0.07);
-        });
         break;
       case 'error':
         this.playTone(220, 0.12, 'sawtooth', 0.16, 0);
@@ -149,6 +192,7 @@ class AudioEngine {
         });
         break;
       case 'celebration':
+      case 'giftOpen':
         [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5].forEach((f, idx) => {
           this.playTone(f, 0.18, 'triangle', 0.24, idx * 0.1);
         });
@@ -158,70 +202,73 @@ class AudioEngine {
     }
   }
 
+  startChiptuneFallback() {
+    if (this.musicTimer) return;
+    const villageMelody = [
+      329.63, 329.63, 329.63, 0,
+      329.63, 329.63, 329.63, 0,
+      329.63, 392.0, 261.63, 293.66, 329.63, 0,
+      349.23, 349.23, 349.23, 349.23,
+      349.23, 329.63, 329.63, 329.63,
+      329.63, 293.66, 293.66, 329.63, 293.66, 392.0, 0, 0,
+    ];
+    const steelMelody = [
+      261.63, 329.63, 392.0, 329.63, 293.66, 349.23, 440.0, 349.23,
+      329.63, 392.0, 523.25, 392.0, 293.66, 329.63, 392.0, 0,
+    ];
+    this.musicTimer = setInterval(() => {
+      if (!this.musicEnabled) return;
+      const seq = this.musicMood === 'steel' ? steelMelody : villageMelody;
+      const f = seq[this.noteIndex % seq.length];
+      this.noteIndex += 1;
+      if (f > 0) this.playTone(f, 0.2, 'music', 0.08, 0);
+    }, 240);
+  }
+
   startMusic() {
-    if (!this.musicEnabled || this.isPlayingMusic) return;
+    if (!this.musicEnabled) return;
     this.isPlayingMusic = true;
 
-    if (this.customMusicUrl) {
+    const desiredUrl = this.customMusicUrl || CC0_MUSIC_TRACKS[this.musicMood] || CC0_MUSIC_TRACKS.village;
+    if (this.customMusicElement && this.activeTrackUrl === desiredUrl) {
+      if (this.customMusicElement.paused) {
+        this.customMusicElement.play().catch(() => this.startChiptuneFallback());
+      }
+      return;
+    }
+
+    if (this.customMusicElement) {
+      this.customMusicElement.pause();
+      this.customMusicElement = null;
+    }
+
+    if (typeof Audio !== 'undefined' && desiredUrl) {
       try {
-        this.customMusicElement = new Audio(this.customMusicUrl);
+        this.activeTrackUrl = desiredUrl;
+        this.customMusicElement = new Audio(desiredUrl);
         this.customMusicElement.loop = true;
-        this.customMusicElement.volume = this.volume * 0.6;
-        this.customMusicElement.play().catch(() => {});
+        this.customMusicElement.volume = this.volume * 0.4;
+        this.customMusicElement.play().catch(() => {
+          this.startChiptuneFallback();
+        });
         return;
       } catch {
-        // fallback to synthesized carol
+        // fallback below
       }
     }
 
-    // 16-bit chiptune motifs per biome (frequencies in Hz)
-    const melodies = {
-      village: [
-        [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
-        [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
-        [659.25, 0.22], [783.99, 0.22], [523.25, 0.28], [587.33, 0.18], [659.25, 0.65],
-        [698.46, 0.22], [698.46, 0.22], [698.46, 0.26], [698.46, 0.18],
-        [698.46, 0.22], [659.25, 0.22], [659.25, 0.22], [659.25, 0.18],
-        [659.25, 0.22], [587.33, 0.22], [587.33, 0.22], [659.25, 0.22], [587.33, 0.4], [783.99, 0.45],
-      ],
-      steel: [
-        [329.63, 0.18], [392.0, 0.18], [440.0, 0.18], [523.25, 0.22],
-        [493.88, 0.18], [440.0, 0.18], [392.0, 0.36],
-        [329.63, 0.18], [392.0, 0.18], [440.0, 0.18], [587.33, 0.24],
-        [523.25, 0.18], [493.88, 0.18], [440.0, 0.38],
-      ],
-      aarbee: [
-        [523.25, 0.2], [659.25, 0.2], [783.99, 0.2], [1046.5, 0.36],
-        [783.99, 0.2], [880.0, 0.2], [1046.5, 0.45],
-        [659.25, 0.2], [783.99, 0.2], [880.0, 0.2], [1174.66, 0.36],
-        [1046.5, 0.22], [987.77, 0.22], [1046.5, 0.5],
-      ],
-    };
-
-    const step = () => {
-      if (!this.isPlayingMusic || !this.musicEnabled) return;
-      const melody = melodies[this.musicMood] || melodies.village;
-      const [freq, dur] = melody[this.noteIndex % melody.length];
-      this.noteIndex += 1;
-      if (freq > 0) {
-        this.playTone(freq, dur * 0.85, 'music', 0.11, 0);
-      }
-      this.musicTimer = setTimeout(step, dur * 1000);
-    };
-
-    step();
+    this.startChiptuneFallback();
   }
 
   stopMusic() {
     this.isPlayingMusic = false;
     if (this.musicTimer) {
-      clearTimeout(this.musicTimer);
+      clearInterval(this.musicTimer);
       this.musicTimer = null;
     }
     if (this.customMusicElement) {
       this.customMusicElement.pause();
       this.customMusicElement.currentTime = 0;
-      this.customMusicElement = null;
     }
   }
 }

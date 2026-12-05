@@ -52,4 +52,19 @@ if (!existsSync(contentOut)) {
   process.exit(1);
 }
 
-console.log('✓ Pre-push verification passed! All 4 pages & assets in ./dist are ready for GitHub Pages.');
+const requiredPacks = [
+  'assets/packs/kenney-pixel-platformer/tilemap_packed.png',
+  'assets/packs/kenney-pixel-platformer-industrial/tilemap_packed.png',
+  'assets/packs/oga-christmas-village/main-tree.png',
+  'assets/packs/kenney-music-jingles/jingles_NES13.ogg',
+  'assets/packs/oga-8bit-sfx/Jump__001.ogg',
+  'assets/packs/oga-christmas-music/JingleBells_0.mp3',
+];
+for (const rel of requiredPacks) {
+  if (!existsSync(path.join(root, 'dist', rel))) {
+    console.error(`✗ Missing expected CC0 asset pack in dist/${rel}`);
+    process.exit(1);
+  }
+}
+
+console.log('✓ Pre-push verification passed! All 4 pages, CC0 packs, and assets in ./dist are ready for GitHub Pages.');

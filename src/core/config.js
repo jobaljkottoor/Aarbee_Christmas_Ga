@@ -2,6 +2,9 @@
  * Central Campaign & Backend Configuration
  * Edit INVITATION_CONFIG in one place to update the Christmas invitation details
  * or point officialPosterUrl to an approved image file inside public/.
+ *
+ * NOTE: Date, time, and venue remain explicit placeholders until the official
+ * Aarbee Structures celebration details or poster image are supplied.
  */
 
 export const BACKEND_CONFIG = {
@@ -13,14 +16,14 @@ export const BACKEND_CONFIG = {
 
 export const INVITATION_CONFIG = {
   companyName: 'Aarbee Structures',
-  eventName: 'Aarbee Structures Christmas Celebration 2026',
-  eventDate: 'December 23, 2026 (Placeholder)',
-  eventTime: '5:00 PM onwards (Placeholder)',
-  venue: 'Aarbee Structures Headquarters / Celebration Hall (Placeholder)',
-  rsvp: 'Please RSVP with HR / Events Team by Dec 18 (Placeholder)',
+  eventName: 'Aarbee Structures Christmas Celebration',
+  eventDate: 'Date TBA (Placeholder – Update in src/core/config.js)',
+  eventTime: 'Time TBA (Placeholder)',
+  venue: 'Aarbee Structures Celebration Venue (Placeholder)',
+  rsvp: 'Official invitation poster & RSVP details will be revealed here',
   blessingQuote:
-    'Ho Ho Ho! You made it! Congratulations, Christmas Champion! You successfully guided Santa to Aarbee Structures. May your Christmas be filled with happiness, joy, teamwork and success.',
+    'Ho Ho Ho! Aarbee Structures, you have saved Christmas! My sleigh is ready, my toy factory is complete, and children around the world will receive their gifts. But I have one more gift for you! You are invited to celebrate Christmas with us!',
   // Set to './assets/official-poster.png' when supplying a pre-designed image poster,
-  // or leave empty to render the built-in high-resolution pixel-art invitation poster!
+  // or leave empty to render the built-in temporary pixel-art invitation placeholder!
   officialPosterUrl: '',
 };

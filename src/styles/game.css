@@ -482,23 +482,41 @@
 .badge-pill.green { background: rgba(34, 197, 94, 0.22); color: #86efac; border: 1px solid #4ade80; }
 .badge-pill.red { background: rgba(244, 63, 94, 0.25); color: #fda4af; border: 1px solid #f43f5e; }
 
-/* Active Phaser Game Screen */
+/* Active Phaser Game Screen (Full-Viewport Layout) */
+.game-shell.is-playing {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.game-shell.is-playing .xmas-lights-bar {
+  display: none;
+}
+
 .game-shell.is-playing .game-topbar {
-  padding: 6px 14px;
+  padding: 5px 14px;
 }
 
 .game-shell.is-playing .game-main {
-  padding: 8px 10px 14px;
+  max-width: 100%;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 8px 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .game-shell.is-playing .game-footer {
-  padding: 8px 14px;
+  display: none;
 }
 
 .play-layout {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .play-hud {
@@ -506,32 +524,33 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  background: rgba(9, 19, 43, 0.92);
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(9, 19, 43, 0.94);
   border: 2px solid var(--g-gold);
-  border-radius: 16px;
+  border-radius: 12px;
 }
 
 .hud-metrics {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  font-family: var(--g-pixel-font);
-  font-size: 10px;
-  font-weight: 700;
+  gap: 6px;
+  font-family: var(--g-ui-font);
+  font-size: 13px;
+  font-weight: 800;
 }
 
 .hud-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: #172e63;
   border: 2px solid #3b82f6;
   color: var(--g-snow);
+  white-space: nowrap;
 }
 
 .hud-chip.hud-player {
@@ -546,9 +565,11 @@
 }
 
 .hud-goal-inline {
-  font-family: var(--g-pixel-font);
-  font-size: 10px;
-  color: #fde047;
+  font-family: var(--g-ui-font);
+  font-size: 13px;
+  font-weight: 800;
+  color: #7dd3fc;
+  white-space: nowrap;
 }
 
 @keyframes hud-pop-anim {
@@ -565,8 +586,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 12px;
-  background: rgba(9, 19, 43, 0.88);
+  padding: 5px 12px;
+  background: rgba(9, 19, 43, 0.9);
   border: 2px solid #3b82f6;
   border-radius: 12px;
   font-size: 11.5px;
@@ -633,13 +654,12 @@
 
 .phaser-wrapper {
   position: relative;
-  width: 100%;
-  max-width: 960px;
-  max-height: 58vh;
+  flex: 0 0 auto;
+  width: min(100%, calc((100vh - 152px) * 16 / 9));
   aspect-ratio: 16 / 9;
-  margin: 0 auto;
+  margin: auto;
   background: #071126;
-  border: 4px solid #fbbf24;
+  border: 3px solid #fbbf24;
   border-radius: 8px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
   overflow: hidden;
@@ -717,15 +737,77 @@
 }
 
 .touch-btn-jump {
-  min-width: 80px;
+  min-width: 110px;
   background: linear-gradient(180deg, #22c55e, #15803d);
   border-color: #86efac;
+}
+
+.touch-btn-slide {
+  min-width: 110px;
+  background: linear-gradient(180deg, #f59e0b, #b45309);
+  border-color: #fde68a;
+  color: #1e1b4b;
 }
 
 .touch-btn-act {
   min-width: 72px;
   background: linear-gradient(180deg, #ef4444, #b91c1c);
   border-color: #fca5a5;
+}
+
+/* Non-blocking Steel Detailing Educational Term Pop-up */
+.term-popup-card {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 300px;
+  padding: 8px 11px;
+  background: rgba(9, 19, 43, 0.94);
+  border: 2px solid #38bdf8;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  animation: term-slide-in 0.25s ease-out;
+}
+
+.term-popup-svg {
+  width: 72px;
+  height: 44px;
+  flex-shrink: 0;
+  background: #071426;
+  border: 1px solid #1e3a8a;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.term-popup-badge {
+  font-family: var(--g-pixel-font);
+  font-size: 9px;
+  color: #38bdf8;
+  margin-bottom: 4px;
+}
+
+.term-popup-title {
+  font-family: var(--g-pixel-font);
+  font-size: 13px;
+  color: #fde047;
+  margin-bottom: 4px;
+}
+
+.term-popup-desc {
+  font-size: 12px;
+  line-height: 1.35;
+  color: #e0f2fe;
+}
+
+@keyframes term-slide-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .touch-btn:active,

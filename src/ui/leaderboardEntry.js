@@ -100,7 +100,7 @@ async function mountLeaderboard() {
       contentEl.innerHTML = `
         <div class="pixel-panel-dark" style="text-align:center;padding:28px;">
           <h2 class="pixel-heading" style="font-size:16px;">🎄 NO COMPLETED RUNS YET!</h2>
-          <p style="color:#dbeafe;">Be the first employee to guide Santa through all 5 levels and claim Rank #1!</p>
+          <p style="color:#dbeafe;">Be the first employee to guide Santa to Aarbee Structures and claim Rank #1!</p>
           <a class="pixel-btn pixel-btn-red" href="./index.html" style="margin-top:10px;">▶ Start First Run</a>
         </div>
       `;

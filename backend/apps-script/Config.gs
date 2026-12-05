@@ -40,10 +40,10 @@ var SHEET_HEADERS = {
 };
 
 var GAME_RULES = {
-  MIN_VALID_RUN_MS: 15000, // 15 seconds minimum sanity bound across 5 stages
+  MIN_VALID_RUN_MS: 20000, // 20 seconds minimum sanity bound across the 3 runner zones
   MAX_VALID_RUN_MS: 3600000, // 1 hour max
-  MAX_VALID_XP: 10000,
-  REQUIRED_LEVELS_COUNT: 5,
+  MAX_VALID_XP: 25000,
+  REQUIRED_LEVELS_COUNT: 3, // scene-2-snowy-forest, scene-3-steel-world, scene-4-fabrication-yard
   RATE_LIMIT_WINDOW_SEC: 60,
   RATE_LIMIT_MAX_CALLS: 45,
 };

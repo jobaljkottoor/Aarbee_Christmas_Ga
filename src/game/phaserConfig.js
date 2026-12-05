@@ -1,4 +1,8 @@
 import Phaser from 'phaser';
+import { StoryIntroScene } from './StoryIntroScene.js';
+import { RunnerScene } from './RunnerScene.js';
+import { ArrivalAssemblyScene } from './ArrivalAssemblyScene.js';
+import { GiftFinaleScene } from './GiftFinaleScene.js';
 import { LevelScene } from './LevelScene.js';
 import { CelebrationScene } from './CelebrationScene.js';
 
@@ -32,6 +36,14 @@ export function createPhaserGame(parentElement, initialSceneKey, sceneData) {
         debug: false,
       },
     },
-    scene: [BootScene, LevelScene, CelebrationScene],
+    scene: [
+      BootScene,
+      StoryIntroScene,
+      RunnerScene,
+      ArrivalAssemblyScene,
+      GiftFinaleScene,
+      LevelScene,
+      CelebrationScene,
+    ],
   });
 }
