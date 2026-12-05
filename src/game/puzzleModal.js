@@ -24,7 +24,7 @@ function createModalShell(innerHtml, onClose) {
   return { backdrop, close };
 }
 
-export function openPuzzleModal({ puzzle, player, content, onSolved, onClose }) {
+export function openPuzzleModal({ puzzle, player, content, onSolved, onWrongAttempt, onClose }) {
   const hintsEnabled = content.settings?.hintsEnabled !== false;
   const alreadySolved = player?.progress?.solvedPuzzles?.includes(puzzle.id);
 
@@ -129,8 +129,9 @@ export function openPuzzleModal({ puzzle, player, content, onSolved, onClose }) 
 
   const handleWrong = (msg) => {
     audioEngine.playSfx('error');
+    const penaltyMsg = onWrongAttempt ? onWrongAttempt(puzzle) : '';
     fbEl.innerHTML = `<div style="padding:11px 14px;border-radius:12px;background:#9f1239;border:2px solid #fda4af;color:#fff1f2;">
-      ${escapeHtml(msg)}
+      ${escapeHtml(msg)}${penaltyMsg ? ` <strong>(${escapeHtml(penaltyMsg)})</strong>` : ''}
     </div>`;
   };
 
@@ -470,8 +471,7 @@ export function openPuzzleModal({ puzzle, player, content, onSolved, onClose }) 
             renderAudit();
           }
         } else {
-          audioEngine.playSfx('error');
-          fbEl.innerHTML = `<div style="color:#fda4af;">Tap right on one of the warning callouts on the diagram!</div>`;
+          handleWrong('Tap right on one of the warning callouts on the diagram!');
         }
       });
     };

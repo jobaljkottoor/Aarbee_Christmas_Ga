@@ -2,9 +2,12 @@ import { CHARACTER_OPTIONS } from '../core/defaultContent.js';
 import { contentStore } from '../core/contentStore.js';
 import { playerStore } from '../core/playerStore.js';
 import { audioEngine } from '../core/audioEngine.js';
-import { escapeHtml, formatDate, formatDuration } from '../core/utils.js';
+import { escapeHtml, formatDate, generateId } from '../core/utils.js';
+import { RunTimer } from '../core/runTimer.js';
+import { apiClient } from '../core/api.js';
+import { INVITATION_CONFIG } from '../core/config.js';
 import { createPhaserGame } from '../game/phaserConfig.js';
-import { openClueLogModal, openEasterEggModal, openPuzzleModal } from '../game/puzzleModal.js';
+import { openEasterEggModal, openPuzzleModal } from '../game/puzzleModal.js';
 import { renderCharacterSvg, showToast } from './components.js';
 import { startSnowfall } from './snowfall.js';
 
@@ -18,10 +21,47 @@ export class GameApp {
     this.activeLevelId = previewLevelId || null;
     this.phaserGame = null;
     this.stopSnow = null;
-    this.hudTimerInterval = null;
+    this.runTimer = null;
+    this.hudRafId = null;
+    this._playCleanupFns = [];
     this.nearestInteractive = null;
     this.selectedCharId = 'holly';
     this.soundPref = this.loadSoundPref();
+    this.activeSessionRun = null;
+    this.lastSubmissionResult = null;
+  }
+
+  startFreshSessionRun(playerId, nickname = '') {
+    const run = {
+      sessionId: generateId('SES'),
+      sessionToken: 'LOCAL',
+      playerId,
+      startedAt: new Date().toISOString(),
+      accumulatedMs: 0,
+      penaltyMs: 0,
+      xpEarned: 0,
+      challengesCompleted: 0,
+      collisions: 0,
+      levelsCompleted: [],
+    };
+    this.activeSessionRun = run;
+    this.lastSubmissionResult = null;
+
+    // Register / start session asynchronously on backend when configured
+    apiClient.startSession({ playerId, nickname }).then((res) => {
+      if (res?.ok && res.sessionId && this.activeSessionRun === run) {
+        run.sessionId = res.sessionId;
+        run.sessionToken = res.sessionToken || 'LOCAL';
+      }
+    });
+    return run;
+  }
+
+  ensureSessionRun(playerId, nickname = '') {
+    if (!this.activeSessionRun || this.activeSessionRun.playerId !== playerId) {
+      return this.startFreshSessionRun(playerId, nickname);
+    }
+    return this.activeSessionRun;
   }
 
   loadSoundPref() {
@@ -35,7 +75,11 @@ export class GameApp {
   }
 
   saveSoundPref() {
-    localStorage.setItem('ssh_sound_pref_v1', JSON.stringify(this.soundPref));
+    try {
+      localStorage.setItem('ssh_sound_pref_v1', JSON.stringify(this.soundPref));
+    } catch {
+      // ignore storage quota or privacy mode errors
+    }
   }
 
   getContent() {
@@ -86,9 +130,17 @@ export class GameApp {
   }
 
   destroyPhaser() {
-    if (this.hudTimerInterval) {
-      clearInterval(this.hudTimerInterval);
-      this.hudTimerInterval = null;
+    if (this.hudRafId !== null) {
+      cancelAnimationFrame(this.hudRafId);
+      this.hudRafId = null;
+    }
+    if (this._playCleanupFns.length) {
+      this._playCleanupFns.forEach((fn) => fn());
+      this._playCleanupFns = [];
+    }
+    if (this.runTimer) {
+      this.runTimer.destroy();
+      this.runTimer = null;
     }
     if (this.phaserGame) {
       this.phaserGame.destroy(true);
@@ -138,7 +190,7 @@ export class GameApp {
     else if (this.screen === 'results') bodyHtml = this.renderResults(content, activePlayer);
 
     this.rootEl.innerHTML = `
-      <div class="game-shell">
+      <div class="game-shell ${this.screen === 'play' ? 'is-playing' : ''}">
         <canvas class="snowfall-canvas" id="ssh-snow-canvas"></canvas>
         ${this.renderLightsBar()}
         <header class="game-topbar">
@@ -151,6 +203,8 @@ export class GameApp {
           </div>
           <div class="game-topbar-actions">
             ${activePlayer && this.screen !== 'play' ? `<button class="pixel-btn pixel-btn-sm" id="nav-dash-btn">Dashboard (${escapeHtml(activePlayer.nickname)})</button>` : ''}
+            ${this.screen !== 'play' ? `<a class="pixel-btn pixel-btn-sm pixel-btn-gold" href="./leaderboard.html">🏆 Leaderboard</a>` : ''}
+            ${this.screen !== 'play' ? `<a class="pixel-btn pixel-btn-sm" href="./poster.html">🎁 Poster</a>` : ''}
             <button class="pixel-btn pixel-btn-sm" id="nav-howto-btn">How to Play</button>
             <button class="pixel-btn pixel-btn-sm" id="nav-sound-btn">${this.soundPref.musicEnabled ? '🔊 Sound' : '🔇 Muted'}</button>
             <button class="pixel-btn pixel-btn-sm" id="nav-home-btn">Home</button>
@@ -200,12 +254,24 @@ export class GameApp {
       this.screen = 'dashboard';
       this.render();
     });
-    this.rootEl.querySelector('#nav-howto-btn')?.addEventListener('click', () => this.openHowToPlayModal());
-    this.rootEl.querySelector('#nav-sound-btn')?.addEventListener('click', () => this.openSoundModal());
+    this.rootEl.querySelector('#nav-howto-btn')?.addEventListener('click', () => {
+      const sc = this.screen === 'play' ? this.phaserGame?.scene?.getScene('LevelScene') : null;
+      sc?.setPausedState(true, 'info-modal');
+      this.openHowToPlayModal(() => sc?.setPausedState(false, 'info-modal'));
+    });
+    this.rootEl.querySelector('#nav-sound-btn')?.addEventListener('click', () => {
+      const sc = this.screen === 'play' ? this.phaserGame?.scene?.getScene('LevelScene') : null;
+      sc?.setPausedState(true, 'info-modal');
+      this.openSoundModal(() => sc?.setPausedState(false, 'info-modal'));
+    });
   }
 
   bindFooter() {
-    this.rootEl.querySelector('#footer-credits-btn')?.addEventListener('click', () => this.openCreditsModal());
+    this.rootEl.querySelector('#footer-credits-btn')?.addEventListener('click', () => {
+      const sc = this.screen === 'play' ? this.phaserGame?.scene?.getScene('LevelScene') : null;
+      sc?.setPausedState(true, 'info-modal');
+      this.openCreditsModal(() => sc?.setPausedState(false, 'info-modal'));
+    });
   }
 
   /* ---------------- LANDING PAGE ---------------- */
@@ -373,6 +439,11 @@ export class GameApp {
         return;
       }
       const player = playerStore.registerPlayer({ nickname, characterId: this.selectedCharId });
+      apiClient.registerPlayer({
+        playerId: player.playerId,
+        nickname: player.nickname,
+        characterId: player.characterId,
+      });
       audioEngine.playSfx('success');
       showToast(`Welcome ${player.nickname}! Your Player ID is ${player.playerId}`, 'success');
       this.screen = 'dashboard';
@@ -516,6 +587,11 @@ export class GameApp {
 
     this.rootEl.querySelector('#dash-continue-btn')?.addEventListener('click', () => {
       this.activeLevelId = continueLevelId;
+      if (continueLevelId === levels[0]?.id) {
+        this.startFreshSessionRun(player.playerId, player.nickname);
+      } else {
+        this.ensureSessionRun(player.playerId, player.nickname);
+      }
       this.screen = 'play';
       this.render();
     });
@@ -533,6 +609,11 @@ export class GameApp {
     this.rootEl.querySelectorAll('.play-lvl-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         this.activeLevelId = btn.dataset.lvl;
+        if (btn.dataset.lvl === levels[0]?.id) {
+          this.startFreshSessionRun(player.playerId, player.nickname);
+        } else {
+          this.ensureSessionRun(player.playerId, player.nickname);
+        }
         this.screen = 'play';
         this.render();
       });
@@ -556,24 +637,29 @@ export class GameApp {
       <div class="play-layout">
         <div class="play-hud">
           <div class="hud-metrics">
-            <span class="hud-chip" id="hud-zone">🎄 Snowy Christmas Village</span>
+            <span class="hud-chip hud-player" id="hud-player">🎅 ${escapeHtml(player.nickname)}</span>
+            <span class="hud-chip hud-hearts" id="hud-hearts" aria-label="Hearts">❤️❤️❤️</span>
+            <span class="hud-chip" id="hud-collect">🎁 0 / ${Number(level.collectiblesTarget || 8)}</span>
             <span class="hud-chip" id="hud-score">⭐ ${player.progress.score} XP</span>
-            <span class="hud-chip" id="hud-collect">🎁 Gifts: 0 / 20</span>
             <span class="hud-chip" id="hud-powerup" style="display:none;border-color:#38bdf8;color:#7dd3fc;"></span>
-            ${content.settings?.showTimer !== false ? `<span class="hud-chip" id="hud-timer">⏱ 0m 00s</span>` : ''}
+            ${content.settings?.showTimer !== false ? `<span class="hud-chip" id="hud-timer">⏱ 00:00.000</span>` : ''}
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span class="hud-goal-inline">🎯 ${level.order === 5 ? 'Reach Aarbee Structures!' : `Reach Stage ${level.order} Gate!`}</span>
             <button type="button" class="pixel-btn pixel-btn-sm" id="play-pause-btn">⏸ Pause</button>
           </div>
         </div>
 
-        <div class="pixel-panel-dark" style="padding:10px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;">
-          <div>
-            <strong style="color:#f5c542;">Mission:</strong>
-            Run from the Snowy Christmas Village through the Industrial Steel Yard to reach <strong>Aarbee Structures</strong>! Collect gifts and avoid hazards.
+        <div class="journey-progress-bar" aria-label="Journey progress">
+          <span class="jp-label" id="hud-zone">🎄 ${escapeHtml(level.shortTitle || level.name)}</span>
+          <div class="jp-track">
+            <div class="jp-fill" id="hud-progress-fill" style="width:0%;"></div>
+            <div class="jp-santa" id="hud-progress-santa" style="left:0%;">🎅</div>
           </div>
-          <span class="badge-pill gold">Destination: Aarbee Structures</span>
+          <span class="jp-stops">Stage ${level.order} / ${levels.length}</span>
         </div>
+
+        <div class="portrait-rotate-hint">📱 Rotate your phone to landscape for the best view!</div>
 
         <div class="phaser-wrapper" id="phaser-mount">
           <div class="interact-banner" id="interact-banner" style="display:none;"></div>
@@ -584,13 +670,14 @@ export class GameApp {
             ? `
           <div class="touch-controls">
             <div class="touch-dpad">
-              <button type="button" class="touch-btn" id="t-left">◀</button>
-              <button type="button" class="touch-btn" id="t-up">▲</button>
-              <button type="button" class="touch-btn" id="t-right">▶</button>
+              <button type="button" class="touch-btn" id="t-left" aria-label="Move Left">◀</button>
+              <button type="button" class="touch-btn" id="t-up" aria-label="Climb Up">▲</button>
+              <button type="button" class="touch-btn" id="t-down" aria-label="Climb Down">▼</button>
+              <button type="button" class="touch-btn" id="t-right" aria-label="Move Right">▶</button>
             </div>
             <div class="touch-actions">
-              <button type="button" class="touch-btn" id="t-jump" style="background:#185a37;border-color:#4bd187;">JUMP</button>
-              <button type="button" class="touch-btn" id="t-interact" style="background:#c81e2b;border-color:#ff7680;">E ACT</button>
+              <button type="button" class="touch-btn touch-btn-jump" id="t-jump">JUMP</button>
+              <button type="button" class="touch-btn touch-btn-act" id="t-interact">E ACT</button>
             </div>
           </div>
         `
@@ -610,20 +697,68 @@ export class GameApp {
 
     const getScene = () => this.phaserGame?.scene?.getScene('LevelScene');
 
+    const sessionRun = this.ensureSessionRun(player.playerId, player.nickname);
+    const getTotalRunMs = () =>
+      (sessionRun.accumulatedMs || 0) + (sessionRun.penaltyMs || 0) + (this.runTimer ? this.runTimer.getElapsedMs() : 0);
+
+    const clearAllTouch = () => {
+      getScene()?.clearTouchState();
+      this.rootEl.querySelectorAll('.touch-btn.active').forEach((btn) => btn.classList.remove('active'));
+    };
+
+    this.runTimer = new RunTimer({
+      onVisibilityPauseChange: (hidden) => {
+        const sc = getScene();
+        if (!sc || sc.runFinished) return;
+        if (hidden) clearAllTouch();
+        sc.setPausedState(hidden, 'visibility');
+      },
+    });
+
     this.phaserGame = createPhaserGame(mountEl, 'LevelScene', {
       level,
       player,
       content,
+      runTimer: this.runTimer,
       callbacks: {
-        onHudUpdate: ({ collectedCount, collectiblesTarget, zoneName, activePowers }) => {
+        onTouchCleared: () => {
+          this.rootEl.querySelectorAll('.touch-btn.active').forEach((btn) => btn.classList.remove('active'));
+        },
+        onHudUpdate: ({
+          collectedCount,
+          collectiblesTarget,
+          zoneName,
+          activePowers,
+          hearts = 3,
+          maxHearts = 3,
+          progressRatio = 0,
+          justCollectedGift = false,
+        }) => {
           const zoneEl = this.rootEl.querySelector('#hud-zone');
           const scoreEl = this.rootEl.querySelector('#hud-score');
           const colEl = this.rootEl.querySelector('#hud-collect');
+          const heartsEl = this.rootEl.querySelector('#hud-hearts');
           const pwrEl = this.rootEl.querySelector('#hud-powerup');
+          const fillEl = this.rootEl.querySelector('#hud-progress-fill');
+          const santaEl = this.rootEl.querySelector('#hud-progress-santa');
           const latest = playerStore.getPlayerById(player.playerId) || player;
           if (zoneEl && zoneName) zoneEl.textContent = `🎄 ${zoneName}`;
           if (scoreEl) scoreEl.textContent = `⭐ ${latest.progress.score} XP`;
-          if (colEl) colEl.textContent = `🎁 Gifts: ${collectedCount} / ${collectiblesTarget}`;
+          if (colEl) {
+            colEl.textContent = `🎁 ${collectedCount} / ${collectiblesTarget}`;
+            if (justCollectedGift) {
+              colEl.classList.remove('hud-pop');
+              void colEl.offsetWidth;
+              colEl.classList.add('hud-pop');
+            }
+          }
+          if (heartsEl) {
+            const full = Math.max(0, Math.min(maxHearts, hearts));
+            heartsEl.textContent = `${'❤️'.repeat(full)}${'🖤'.repeat(Math.max(0, maxHearts - full))}`;
+          }
+          const pct = `${Math.round(Math.max(0, Math.min(1, progressRatio)) * 100)}%`;
+          if (fillEl) fillEl.style.width = pct;
+          if (santaEl) santaEl.style.left = pct;
           if (pwrEl) {
             if (activePowers && activePowers.length) {
               pwrEl.style.display = 'inline-flex';
@@ -634,6 +769,7 @@ export class GameApp {
           }
         },
         onScoreDelta: (delta, msg) => {
+          sessionRun.xpEarned = (sessionRun.xpEarned || 0) + Number(delta || 0);
           const updated = playerStore.addScore(player.playerId, delta);
           if (updated) player.progress = updated.progress;
           showToast(msg, 'success');
@@ -641,6 +777,10 @@ export class GameApp {
         onToast: (msg) => showToast(msg, 'info'),
         onNearestChanged: (item) => {
           this.nearestInteractive = item;
+          const actBtn = this.rootEl.querySelector('#t-interact');
+          if (actBtn) {
+            actBtn.style.opacity = item ? '1' : '0.55';
+          }
           if (!bannerEl) return;
           if (!item) {
             bannerEl.style.display = 'none';
@@ -664,11 +804,28 @@ export class GameApp {
             puzzle,
             player: freshPlayer,
             content,
+            onWrongAttempt: () => {
+              if (Number(level.order || 1) >= 3) {
+                sessionRun.penaltyMs = (sessionRun.penaltyMs || 0) + 5000;
+                return '+5s penalty';
+              }
+              return '';
+            },
             onSolved: (solvedPuz) => {
+              sessionRun.challengesCompleted = (sessionRun.challengesCompleted || 0) + 1;
+              apiClient.recordChallenge({
+                sessionId: sessionRun.sessionId,
+                sessionToken: sessionRun.sessionToken,
+                playerId: player.playerId,
+                levelId: level.id,
+                puzzleId: solvedPuz.id,
+                passed: true,
+              });
               const res = playerStore.recordPuzzleSolved(player.playerId, solvedPuz, content);
               if (res) {
                 player.progress = res.player.progress;
                 if (!res.alreadySolved) {
+                  sessionRun.xpEarned = (sessionRun.xpEarned || 0) + Number(res.pointsAwarded || 0);
                   showToast(`Puzzle Solved! +${res.pointsAwarded} XP`, 'success');
                 }
                 res.newlyUnlocked.forEach((a) =>
@@ -704,23 +861,102 @@ export class GameApp {
             onClose: () => sc?.setPausedState(false),
           });
         },
-        onCollectFragment: (lvl, elapsedSeconds) => {
+        onCollectFragment: (lvl, elapsedSeconds, extra) => {
           const sc = getScene();
-          sc?.setPausedState(true);
+          sc?.setPausedState(true, 'finish');
+          if (this.hudRafId !== null) {
+            cancelAnimationFrame(this.hudRafId);
+            this.hudRafId = null;
+          }
+          const stageMs = extra?.elapsedMs ?? elapsedSeconds * 1000;
+          sessionRun.accumulatedMs = (sessionRun.accumulatedMs || 0) + stageMs;
+          sessionRun.collisions = (sessionRun.collisions || 0) + Number(extra?.collisions || 0);
+          if (!sessionRun.levelsCompleted.includes(lvl.id)) {
+            sessionRun.levelsCompleted.push(lvl.id);
+          }
+
+          const totalRunMs = (sessionRun.accumulatedMs || 0) + (sessionRun.penaltyMs || 0);
+          const timerEl = this.rootEl.querySelector('#hud-timer');
+          if (timerEl) {
+            timerEl.textContent = `⏱ ${RunTimer.formatMs(totalRunMs)}`;
+          }
+
           const res = playerStore.recordLevelComplete(player.playerId, lvl, elapsedSeconds, content);
           if (res) {
             player.progress = res.player.progress;
-            player.progress.gameCompleted = true;
-            player.progress.completedAt = player.progress.completedAt || new Date().toISOString();
-            playerStore.updatePlayer(player);
+            sessionRun.xpEarned = (sessionRun.xpEarned || 0) + Number(res.pointsAwarded || 0);
             res.newlyUnlocked.forEach((a) =>
               showToast(`🏅 Achievement Unlocked: ${a.name}!`, 'success')
             );
           }
 
+          const curIdx = levels.findIndex((l) => l.id === lvl.id);
+          const nextLvl = curIdx >= 0 && curIdx + 1 < levels.length ? levels[curIdx + 1] : null;
+
+          if (nextLvl) {
+            this.openLevelCompleteModal(lvl, nextLvl, res?.pointsAwarded || 200, stageMs, totalRunMs);
+            return;
+          }
+
+          // Final Stage (Level 5) Completed!
+          const prevBest = player.progress.bestRunMs || 0;
+          const isNewRecord = !prevBest || totalRunMs < prevBest;
+          player.progress.gameCompleted = true;
+          player.progress.completedAt = player.progress.completedAt || new Date().toISOString();
+          player.progress.lastRunMs = totalRunMs;
+          if (isNewRecord) {
+            player.progress.bestRunMs = totalRunMs;
+          }
+          playerStore.updatePlayer(player);
+
+          this.lastSubmissionResult = {
+            submitting: true,
+            totalRunMs,
+            isNewRecord,
+            xp: player.progress.score,
+            unlockCode: player.progress.lastUnlockCode || '',
+            rank: null,
+            error: null,
+          };
+
+          apiClient
+            .submitCompletedRun({
+              sessionId: sessionRun.sessionId,
+              sessionToken: sessionRun.sessionToken,
+              playerId: player.playerId,
+              nickname: player.nickname,
+              totalTimeMs: totalRunMs,
+              xp: player.progress.score,
+              challengesCompleted: sessionRun.challengesCompleted || 0,
+              collisions: sessionRun.collisions || 0,
+              levelsCompleted: sessionRun.levelsCompleted,
+            })
+            .then((sub) => {
+              if (sub?.ok && sub.unlockCode) {
+                player.progress.lastUnlockCode = sub.unlockCode;
+                playerStore.updatePlayer(player);
+              }
+              this.lastSubmissionResult = {
+                submitting: false,
+                totalRunMs,
+                isNewRecord,
+                xp: player.progress.score,
+                unlockCode: sub?.unlockCode || player.progress.lastUnlockCode || '',
+                rank: sub?.rank || null,
+                localOnly: Boolean(sub?.localOnly),
+                error: sub?.ok ? null : sub?.error || 'Could not submit to shared leaderboard.',
+              };
+              if (this.screen === 'results') {
+                this.render();
+              }
+            });
+
           if (bannerEl) bannerEl.style.display = 'none';
           this.destroyPhaser();
           this.phaserGame = createPhaserGame(mountEl, 'CelebrationScene', {
+            player,
+            totalRunMs,
+            xp: player.progress.score,
             onDone: () => {
               this.screen = 'results';
               this.render();
@@ -730,70 +966,104 @@ export class GameApp {
       },
     });
 
-    // Live timer & powerup countdown update
-    const startMs = Date.now();
-    this.hudTimerInterval = setInterval(() => {
+    // Single authoritative RAF loop reading from RunTimer (ms precision, pause-aware)
+    let lastPowerRefreshAt = 0;
+    let lastTimerText = '';
+    const tickHud = (frameNow) => {
+      if (!this.runTimer) return;
       const timerEl = this.rootEl.querySelector('#hud-timer');
       if (timerEl) {
-        timerEl.textContent = `⏱ ${formatDuration((Date.now() - startMs) / 1000)}`;
+        const nextText = `⏱ ${RunTimer.formatMs(getTotalRunMs())}`;
+        if (nextText !== lastTimerText) {
+          timerEl.textContent = nextText;
+          lastTimerText = nextText;
+        }
       }
-      getScene()?.notifyHud?.();
-    }, 1000);
-
-    this.rootEl.querySelector('#play-clue-btn')?.addEventListener('click', () => {
-      const sc = getScene();
-      sc?.setPausedState(true);
-      const freshPlayer = playerStore.getPlayerById(player.playerId) || player;
-      openClueLogModal({
-        player: freshPlayer,
-        content,
-        level,
-        onClose: () => sc?.setPausedState(false),
-      });
-    });
+      if (frameNow - lastPowerRefreshAt >= 250) {
+        lastPowerRefreshAt = frameNow;
+        getScene()?.notifyHud?.();
+      }
+      this.hudRafId = requestAnimationFrame(tickHud);
+    };
+    this.hudRafId = requestAnimationFrame(tickHud);
 
     this.rootEl.querySelector('#play-pause-btn')?.addEventListener('click', () => {
       this.openPauseModal(level);
     });
 
-    // Touch controls binding
+    // Touch controls binding with pointer capture & blur cleanup
     const bindHold = (id, key) => {
       const el = this.rootEl.querySelector(id);
       if (!el) return;
+      const activePointers = new Set();
       const down = (e) => {
         e.preventDefault();
+        activePointers.add(e.pointerId);
+        try {
+          el.setPointerCapture?.(e.pointerId);
+        } catch {
+          // ignore unsupported pointer capture
+        }
+        el.classList.add('active');
         getScene()?.setTouchState({ [key]: true });
       };
-      const up = (e) => {
-        e.preventDefault();
-        getScene()?.setTouchState({ [key]: false });
+      const release = (e) => {
+        if (e) {
+          e.preventDefault();
+          activePointers.delete(e.pointerId);
+          try {
+            if (el.hasPointerCapture?.(e.pointerId)) {
+              el.releasePointerCapture?.(e.pointerId);
+            }
+          } catch {
+            // ignore
+          }
+        } else {
+          activePointers.clear();
+        }
+        if (activePointers.size === 0) {
+          el.classList.remove('active');
+          getScene()?.setTouchState({ [key]: false });
+        }
       };
       el.addEventListener('pointerdown', down);
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointerleave', up);
-      el.addEventListener('pointercancel', up);
+      el.addEventListener('pointerup', release);
+      el.addEventListener('pointercancel', release);
+      el.addEventListener('lostpointercapture', release);
     };
     bindHold('#t-left', 'left');
     bindHold('#t-right', 'right');
     bindHold('#t-up', 'up');
+    bindHold('#t-down', 'down');
     bindHold('#t-jump', 'jump');
     this.rootEl.querySelector('#t-interact')?.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       getScene()?.triggerNearestInteraction();
     });
+    bannerEl?.addEventListener('click', () => {
+      getScene()?.triggerNearestInteraction();
+    });
+
+    const onWindowBlur = () => clearAllTouch();
+    window.addEventListener('blur', onWindowBlur);
+    this._playCleanupFns.push(() => window.removeEventListener('blur', onWindowBlur));
   }
 
-  openLevelCompleteModal(lvl, nextLvl, xp) {
+  openLevelCompleteModal(lvl, nextLvl, xp, stageMs = 0, totalRunMs = 0) {
     const backdrop = document.createElement('div');
     backdrop.className = 'retro-modal-backdrop';
     backdrop.innerHTML = `
       <div class="retro-modal" style="text-align:center;max-width:520px;">
-        <div style="font-size:44px;margin-bottom:8px;">📐✨</div>
-        <h2 class="pixel-heading" style="font-size:16px;">LEVEL COMPLETE!</h2>
+        <div style="font-size:44px;margin-bottom:8px;">🎄✨</div>
+        <h2 class="pixel-heading" style="font-size:16px;">STAGE ${Number(lvl.order || 1)} COMPLETE!</h2>
         <p style="font-size:15px;color:#dbeafe;">
-          You recovered <strong>${escapeHtml(lvl.fragmentName)}</strong>!
+          <strong>${escapeHtml(lvl.fragmentName || lvl.name)}</strong>
         </p>
-        <div class="badge-pill gold" style="margin:10px 0;">+${xp} XP Earned</div>
+        <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0;">
+          <span class="badge-pill gold">+${xp} Stage XP</span>
+          <span class="badge-pill">Stage: ${RunTimer.formatMs(stageMs)}</span>
+          <span class="badge-pill green">Total: ${RunTimer.formatMs(totalRunMs)}</span>
+        </div>
         <div style="display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap;">
           <button type="button" class="pixel-btn pixel-btn-sm" id="lc-dash-btn">Dashboard</button>
           <button type="button" class="pixel-btn pixel-btn-green" id="lc-next-btn">Next: ${escapeHtml(nextLvl.shortTitle || nextLvl.name)} →</button>
@@ -816,7 +1086,8 @@ export class GameApp {
 
   openPauseModal(level) {
     const sc = this.phaserGame?.scene?.getScene('LevelScene');
-    sc?.setPausedState(true);
+    if (sc?.runFinished) return;
+    sc?.setPausedState(true, 'modal');
 
     const existing = document.getElementById('ssh-pause-modal');
     if (existing) existing.remove();
@@ -830,6 +1101,7 @@ export class GameApp {
         <p style="font-size:13.5px;color:#bfd7f2;">Your progress is auto-saved after every clue &amp; puzzle.</p>
         <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
           <button type="button" class="pixel-btn pixel-btn-green" id="pm-resume">▶ Resume ${escapeHtml(level.shortTitle || level.name)}</button>
+          <button type="button" class="pixel-btn pixel-btn-gold" id="pm-restart">↺ Restart Stage</button>
           <button type="button" class="pixel-btn" id="pm-sound">🔊 Sound &amp; Accessibility</button>
           <button type="button" class="pixel-btn pixel-btn-red" id="pm-dash">Return to Dashboard</button>
         </div>
@@ -839,11 +1111,15 @@ export class GameApp {
 
     backdrop.querySelector('#pm-resume').addEventListener('click', () => {
       backdrop.remove();
-      sc?.setPausedState(false);
+      sc?.setPausedState(false, 'modal');
+    });
+    backdrop.querySelector('#pm-restart').addEventListener('click', () => {
+      backdrop.remove();
+      this.render();
     });
     backdrop.querySelector('#pm-sound').addEventListener('click', () => {
       backdrop.remove();
-      this.openSoundModal(() => sc?.setPausedState(false));
+      this.openSoundModal(() => sc?.setPausedState(false, 'modal'));
     });
     backdrop.querySelector('#pm-dash').addEventListener('click', () => {
       backdrop.remove();
@@ -852,56 +1128,80 @@ export class GameApp {
     });
   }
 
-  /* ---------------- FINAL RESULTS & CERTIFICATE ---------------- */
+  /* ---------------- FINAL RESULTS, SANTA'S BLESSING & UNLOCK CODE ---------------- */
   renderResults(content, player) {
     if (!player) {
       this.screen = 'landing';
       return this.renderLanding(content, null);
     }
     const levels = (content.levels || []).filter((l) => l.active);
-    const totalEggs = (content.easterEggs || []).filter((e) => e.active).length;
-    const achievements = (content.achievements || []).filter((a) => a.active);
     const prog = player.progress;
+    const sub = this.lastSubmissionResult;
+    const runMs = sub?.totalRunMs || prog.lastRunMs || prog.bestRunMs || 0;
+    const bestMs = prog.bestRunMs || runMs;
+    const unlockCode = sub?.unlockCode || prog.lastUnlockCode || '';
+    const isSubmitting = Boolean(sub?.submitting);
 
     return `
       <section class="pixel-panel">
         <div class="certificate-card">
-          <div style="font-size:44px;margin-bottom:8px;">🎅📐🏆</div>
-          <div class="hero-badge">OFFICIAL HOLIDAY ENGINEERING CERTIFICATE</div>
-          <h1 class="pixel-heading" style="font-size:20px;margin:10px 0;">SANTA'S STEEL HUNT</h1>
-          <p style="font-size:15px;color:#bfd7f2;">This certifies that</p>
-          <div style="font-family:'Press Start 2P',monospace;font-size:18px;color:#fde047;margin:10px 0;">
-            ${escapeHtml(player.nickname)}
+          <div style="font-size:46px;margin-bottom:8px;">🎅🎄✨</div>
+          <div class="hero-badge">HO HO HO! YOU MADE IT!</div>
+          <h1 class="pixel-heading" style="font-size:20px;margin:10px 0;">WELCOME TO ${escapeHtml(INVITATION_CONFIG.companyName.toUpperCase())}</h1>
+          <div style="font-family:'Press Start 2P',monospace;font-size:16px;color:#fde047;margin:10px 0;">
+            Thank you, ${escapeHtml(player.nickname)}!
           </div>
-          <div style="font-size:12px;color:#93c5fd;margin-bottom:16px;">
-            Specialist ID: ${escapeHtml(player.playerId)} • Completed: ${escapeHtml(formatDate(prog.completedAt || new Date().toISOString()))}
-          </div>
-          <p style="font-size:15px;color:#f4f7fb;max-width:640px;margin:0 auto 20px;line-height:1.6;">
-            has recovered the Master Christmas Blueprint, verified structural steel integrity with zero clashes, and saved Christmas at the North Pole!
+          <p style="font-size:15px;color:#f4f7fb;max-width:680px;margin:0 auto 18px;line-height:1.65;">
+            ${escapeHtml(INVITATION_CONFIG.blessingQuote)}
           </p>
+
+          ${sub?.isNewRecord ? `<div class="badge-pill gold" style="margin-bottom:14px;">⚡ NEW PERSONAL RECORD!</div>` : ''}
 
           <div class="dash-stats-row">
             <div class="dash-stat-box">
+              <div class="dash-stat-val">${runMs ? RunTimer.formatMs(runMs) : '—'}</div>
+              <div class="dash-stat-lbl">Run Time</div>
+            </div>
+            <div class="dash-stat-box">
               <div class="dash-stat-val">${prog.score} XP</div>
-              <div class="dash-stat-lbl">Final Score</div>
+              <div class="dash-stat-lbl">Total XP</div>
             </div>
             <div class="dash-stat-box">
-              <div class="dash-stat-val">${prog.completedLevels.length} / ${levels.length}</div>
-              <div class="dash-stat-lbl">Levels Completed</div>
+              <div class="dash-stat-val">${bestMs ? RunTimer.formatMs(bestMs) : '—'}</div>
+              <div class="dash-stat-lbl">Personal Best</div>
             </div>
             <div class="dash-stat-box">
-              <div class="dash-stat-val">${prog.discoveredEggs.length} / ${totalEggs}</div>
-              <div class="dash-stat-lbl">Easter Eggs</div>
-            </div>
-            <div class="dash-stat-box">
-              <div class="dash-stat-val">${prog.unlockedAchievements.length} / ${achievements.length}</div>
-              <div class="dash-stat-lbl">Achievements</div>
+              <div class="dash-stat-val">${sub?.rank ? `#${sub.rank}` : `${prog.completedLevels.length}/${levels.length}`}</div>
+              <div class="dash-stat-lbl">${sub?.rank ? 'Leaderboard Rank' : 'Stages Cleared'}</div>
             </div>
           </div>
 
+          <div class="pixel-panel-dark" style="max-width:560px;margin:18px auto;text-align:center;border-color:#fbbf24;">
+            <div style="font-family:'Press Start 2P',monospace;font-size:11px;color:#fde047;margin-bottom:8px;">
+              🔑 YOUR PERSONAL INVITATION UNLOCK CODE
+            </div>
+            ${
+              isSubmitting
+                ? `<p style="color:#93c5fd;">Validating run &amp; generating your unique code...</p>`
+                : unlockCode
+                  ? `
+                  <div style="font-family:'Press Start 2P',monospace;font-size:20px;color:#86efac;letter-spacing:2px;padding:12px;background:#071126;border:2px dashed #4ade80;border-radius:12px;margin:8px 0;" id="res-unlock-code">${escapeHtml(unlockCode)}</div>
+                  <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
+                    ${sub?.localOnly ? 'Local preview code (connect Google Apps Script for company-wide single-use validation).' : 'Single-use code verified and saved for your session!'}
+                  </div>
+                  <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="pixel-btn pixel-btn-sm pixel-btn-gold" id="res-copy-code">📋 Copy Code</button>
+                    <a class="pixel-btn pixel-btn-sm pixel-btn-red" href="./poster.html?code=${encodeURIComponent(unlockCode)}">🎁 Open Poster Unlock Page →</a>
+                  </div>
+                `
+                  : `<p style="color:#fda4af;">${escapeHtml(sub?.error || 'Complete all 5 stages to generate an unlock code.')}</p>`
+            }
+          </div>
+
           <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;">
-            <button type="button" class="pixel-btn pixel-btn-gold" id="res-print-btn">🖨 Print Certificate</button>
-            <button type="button" class="pixel-btn pixel-btn-green" id="res-dash-btn">Back to Dashboard</button>
+            <button type="button" class="pixel-btn pixel-btn-green" id="res-replay-btn">🔁 Play Again</button>
+            <a class="pixel-btn pixel-btn-gold" href="./leaderboard.html">🏆 Leaderboard</a>
+            <button type="button" class="pixel-btn" id="res-dash-btn">Dashboard</button>
           </div>
         </div>
       </section>
@@ -909,7 +1209,27 @@ export class GameApp {
   }
 
   bindResults() {
-    this.rootEl.querySelector('#res-print-btn')?.addEventListener('click', () => window.print());
+    this.rootEl.querySelector('#res-copy-code')?.addEventListener('click', async () => {
+      const code = this.rootEl.querySelector('#res-unlock-code')?.textContent?.trim();
+      if (!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        showToast(`Copied ${code}! Paste it on the Poster Unlock page.`, 'success');
+      } catch {
+        showToast(`Code: ${code}`, 'info');
+      }
+    });
+    this.rootEl.querySelector('#res-replay-btn')?.addEventListener('click', () => {
+      const content = this.getContent();
+      const levels = (content.levels || []).filter((l) => l.active).sort((a, b) => a.order - b.order);
+      const player = playerStore.getActivePlayer();
+      if (player && levels[0]) {
+        this.startFreshSessionRun(player.playerId, player.nickname);
+        this.activeLevelId = levels[0].id;
+        this.screen = 'play';
+        this.render();
+      }
+    });
     this.rootEl.querySelector('#res-dash-btn')?.addEventListener('click', () => {
       this.screen = 'dashboard';
       this.render();
@@ -917,7 +1237,7 @@ export class GameApp {
   }
 
   /* ---------------- INFO MODALS ---------------- */
-  openHowToPlayModal() {
+  openHowToPlayModal(onClosed) {
     const backdrop = document.createElement('div');
     backdrop.className = 'retro-modal-backdrop';
     backdrop.innerHTML = `
@@ -936,7 +1256,10 @@ export class GameApp {
       </div>
     `;
     document.body.appendChild(backdrop);
-    backdrop.querySelector('#htp-ok').addEventListener('click', () => backdrop.remove());
+    backdrop.querySelector('#htp-ok').addEventListener('click', () => {
+      backdrop.remove();
+      if (onClosed) onClosed();
+    });
   }
 
   openSoundModal(onClosed) {
@@ -983,7 +1306,7 @@ export class GameApp {
     });
   }
 
-  openCreditsModal() {
+  openCreditsModal(onClosed) {
     const backdrop = document.createElement('div');
     backdrop.className = 'retro-modal-backdrop';
     backdrop.innerHTML = `
@@ -1003,6 +1326,9 @@ export class GameApp {
       </div>
     `;
     document.body.appendChild(backdrop);
-    backdrop.querySelector('#cred-ok').addEventListener('click', () => backdrop.remove());
+    backdrop.querySelector('#cred-ok').addEventListener('click', () => {
+      backdrop.remove();
+      if (onClosed) onClosed();
+    });
   }
 }

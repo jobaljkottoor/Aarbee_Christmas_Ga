@@ -98,6 +98,23 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 0, 21, 64, 3, '#0f172a');
   });
 
+  makePixelCanvas(scene, 'plat_ice', 64, 24, (ctx) => {
+    px(ctx, 0, 0, 64, 24, '#0284c7');
+    px(ctx, 0, 0, 64, 6, '#e0f2fe');
+    px(ctx, 6, 6, 12, 4, '#bae6fd');
+    px(ctx, 32, 6, 16, 4, '#bae6fd');
+    px(ctx, 0, 19, 64, 5, '#075985');
+  });
+
+  makePixelCanvas(scene, 'plat_grating', 64, 20, (ctx) => {
+    px(ctx, 0, 0, 64, 20, '#334155');
+    px(ctx, 0, 0, 64, 4, '#cbd5e1');
+    for (let x = 4; x < 62; x += 8) {
+      px(ctx, x, 5, 4, 10, '#0f172a');
+    }
+    px(ctx, 0, 16, 64, 4, '#f59e0b');
+  });
+
   const legacyThemes = [
     { id: 'workshop', top: '#a16207', body: '#78350f', edge: '#f5c542' },
     { id: 'yard', top: '#f4f7fb', body: '#475569', edge: '#94a3b8' },
@@ -126,24 +143,25 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 4, 25, 20, 3, '#fbbf24');
   });
 
-  // 4. Pixel Christmas Gifts (24x24 in 3 festive colors)
+  // 4. Pixel Christmas Gifts (24x24 in 3 festive colors with Gold colour-coding trim)
   const giftPalettes = [
     { key: 'collectible_gift_red', box: '#dc2626', lid: '#ef4444', ribbon: '#fbbf24' },
-    { key: 'collectible_gift_green', box: '#16a34a', lid: '#22c55e', ribbon: '#f8fafc' },
-    { key: 'collectible_gift_gold', box: '#d97706', lid: '#f59e0b', ribbon: '#dc2626' },
+    { key: 'collectible_gift_green', box: '#16a34a', lid: '#22c55e', ribbon: '#fde047' },
+    { key: 'collectible_gift_gold', box: '#d97706', lid: '#fbbf24', ribbon: '#fef08a' },
   ];
   giftPalettes.forEach((g) => {
     makePixelCanvas(scene, g.key, 24, 24, (ctx) => {
+      px(ctx, 2, 7, 20, 16, 'rgba(251, 191, 36, 0.28)'); // subtle gold aura
       px(ctx, 3, 8, 18, 14, g.box);
       px(ctx, 2, 6, 20, 4, g.lid);
       px(ctx, 10, 6, 4, 16, g.ribbon);
       px(ctx, 3, 13, 18, 3, g.ribbon);
-      px(ctx, 7, 2, 4, 4, g.ribbon);
-      px(ctx, 13, 2, 4, 4, g.ribbon);
+      px(ctx, 7, 2, 4, 4, '#fbbf24');
+      px(ctx, 13, 2, 4, 4, '#fbbf24');
     });
   });
 
-  // Optional Steel Detailing Bonus Collectible (22x22 Golden I-Beam Token)
+  // Optional Steel Detailing Bonus Collectibles & Section 7 Collectibles
   makePixelCanvas(scene, 'collectible_steel', 22, 22, (ctx) => {
     px(ctx, 3, 4, 16, 4, '#fbbf24');
     px(ctx, 9, 8, 4, 6, '#cbd5e1');
@@ -152,31 +170,86 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 15, 5, 2, 2, '#fef08a');
   });
 
-  // 5. Obstacles, Springs, Checkpoints & Moving Platforms
+  // Golden Star (+50 XP)
+  makePixelCanvas(scene, 'collectible_star', 24, 24, (ctx) => {
+    px(ctx, 10, 2, 4, 20, '#fbbf24');
+    px(ctx, 2, 9, 20, 4, '#fbbf24');
+    px(ctx, 6, 6, 12, 11, '#fde047');
+    px(ctx, 5, 16, 4, 5, '#f59e0b');
+    px(ctx, 15, 16, 4, 5, '#f59e0b');
+    px(ctx, 10, 8, 4, 4, '#ffffff');
+  });
+
+  // Steel Bolt (+25 XP)
+  makePixelCanvas(scene, 'collectible_bolt', 22, 22, (ctx) => {
+    px(ctx, 5, 3, 12, 6, '#fbbf24');
+    px(ctx, 7, 4, 8, 4, '#fef08a');
+    px(ctx, 8, 9, 6, 10, '#cbd5e1');
+    px(ctx, 7, 12, 8, 2, '#64748b');
+    px(ctx, 7, 16, 8, 2, '#64748b');
+  });
+
+  // Candy Cane (+20 XP)
+  makePixelCanvas(scene, 'collectible_candy', 22, 24, (ctx) => {
+    px(ctx, 8, 3, 8, 4, '#ef4444');
+    px(ctx, 6, 5, 4, 4, '#ffffff');
+    px(ctx, 13, 5, 4, 16, '#ef4444');
+    px(ctx, 13, 9, 4, 3, '#ffffff');
+    px(ctx, 13, 15, 4, 3, '#ffffff');
+  });
+
+  // Hidden Bonus (+150 XP)
+  makePixelCanvas(scene, 'collectible_bonus', 26, 26, (ctx) => {
+    px(ctx, 3, 3, 20, 20, 'rgba(251, 191, 36, 0.25)');
+    px(ctx, 6, 5, 14, 16, '#7c3aed');
+    px(ctx, 8, 7, 10, 12, '#fde047');
+    px(ctx, 11, 9, 4, 8, '#ffffff');
+    px(ctx, 9, 11, 8, 4, '#ffffff');
+  });
+
+  // 5. Obstacles (Red colour-coded hazard warning), Springs, Checkpoints & Moving Platforms
   makePixelCanvas(scene, 'hazard_icicle', 30, 22, (ctx) => {
-    px(ctx, 2, 18, 26, 4, '#bae6fd');
-    px(ctx, 4, 10, 5, 8, '#38bdf8');
-    px(ctx, 12, 4, 6, 14, '#7dd3fc');
-    px(ctx, 21, 9, 5, 9, '#38bdf8');
-    px(ctx, 14, 2, 2, 4, '#ffffff');
+    px(ctx, 1, 18, 28, 4, '#ef4444'); // red danger base
+    px(ctx, 4, 10, 5, 8, '#f87171');
+    px(ctx, 12, 3, 6, 15, '#ef4444');
+    px(ctx, 21, 9, 5, 9, '#f87171');
+    px(ctx, 14, 1, 2, 5, '#fecaca');
   });
 
   makePixelCanvas(scene, 'hazard_spark', 28, 20, (ctx) => {
-    px(ctx, 2, 14, 24, 6, '#ef4444');
-    px(ctx, 6, 6, 4, 10, '#f59e0b');
-    px(ctx, 14, 2, 4, 14, '#fef08a');
-    px(ctx, 20, 8, 4, 8, '#f59e0b');
+    px(ctx, 2, 14, 24, 6, '#dc2626');
+    px(ctx, 6, 6, 4, 10, '#ef4444');
+    px(ctx, 13, 2, 5, 14, '#fca5a5');
+    px(ctx, 20, 8, 4, 8, '#ef4444');
   });
 
   makePixelCanvas(scene, 'hazard_drone', 28, 24, (ctx) => {
-    px(ctx, 4, 6, 20, 12, '#334155');
+    px(ctx, 3, 5, 22, 14, '#991b1b');
     px(ctx, 6, 8, 16, 8, '#1e293b');
     px(ctx, 10, 10, 8, 4, '#ef4444');
-    px(ctx, 12, 11, 4, 2, '#fef08a');
-    px(ctx, 2, 10, 2, 6, '#f59e0b');
-    px(ctx, 24, 10, 2, 6, '#f59e0b');
-    px(ctx, 8, 18, 4, 4, '#94a3b8');
-    px(ctx, 16, 18, 4, 4, '#94a3b8');
+    px(ctx, 12, 11, 4, 2, '#fecaca');
+    px(ctx, 1, 10, 3, 6, '#ef4444');
+    px(ctx, 24, 10, 3, 6, '#ef4444');
+    px(ctx, 8, 18, 4, 4, '#f87171');
+    px(ctx, 16, 18, 4, 4, '#f87171');
+  });
+
+  // Protruding Bolt Hazard (Level 2/3)
+  makePixelCanvas(scene, 'hazard_bolt', 24, 24, (ctx) => {
+    px(ctx, 4, 18, 16, 6, '#991b1b');
+    px(ctx, 8, 6, 8, 12, '#cbd5e1');
+    px(ctx, 6, 2, 12, 6, '#ef4444');
+    px(ctx, 9, 3, 6, 3, '#fecaca');
+  });
+
+  // Falling Steel Plate Hazard (Level 4)
+  makePixelCanvas(scene, 'hazard_plate', 44, 20, (ctx) => {
+    px(ctx, 0, 0, 44, 20, '#991b1b');
+    px(ctx, 2, 2, 40, 16, '#475569');
+    px(ctx, 2, 2, 40, 4, '#ef4444');
+    px(ctx, 6, 9, 6, 6, '#f59e0b');
+    px(ctx, 19, 9, 6, 6, '#f59e0b');
+    px(ctx, 32, 9, 6, 6, '#f59e0b');
   });
 
   makePixelCanvas(scene, 'spring_pad', 34, 20, (ctx) => {
@@ -203,27 +276,49 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 0, 16, 96, 4, '#0f172a');
   });
 
-  // 6. Powerups (24x24 pixel badges)
+  // 6. Powerups (24x24 Blue colour-coded pixel badges)
   makePixelCanvas(scene, 'power_jump', 24, 24, (ctx) => {
-    px(ctx, 2, 2, 20, 20, '#1d4ed8');
-    px(ctx, 4, 4, 16, 16, '#3b82f6');
-    px(ctx, 10, 6, 4, 12, '#fbbf24');
-    px(ctx, 8, 8, 8, 4, '#fef08a');
+    px(ctx, 1, 1, 22, 22, '#60a5fa');
+    px(ctx, 3, 3, 18, 18, '#1d4ed8');
+    px(ctx, 5, 5, 14, 14, '#3b82f6');
+    px(ctx, 10, 6, 4, 12, '#e0f2fe');
+    px(ctx, 8, 8, 8, 4, '#ffffff');
   });
 
   makePixelCanvas(scene, 'power_speed', 24, 24, (ctx) => {
-    px(ctx, 2, 2, 20, 20, '#c2410c');
-    px(ctx, 4, 4, 16, 16, '#f97316');
+    px(ctx, 1, 1, 22, 22, '#38bdf8');
+    px(ctx, 3, 3, 18, 18, '#0369a1');
+    px(ctx, 5, 5, 14, 14, '#0ea5e9');
     px(ctx, 12, 5, 5, 4, '#fef08a');
-    px(ctx, 8, 9, 8, 4, '#fbbf24');
-    px(ctx, 7, 13, 5, 6, '#fef08a');
+    px(ctx, 8, 9, 8, 4, '#ffffff');
+    px(ctx, 7, 13, 5, 6, '#bae6fd');
   });
 
   makePixelCanvas(scene, 'power_shield', 24, 24, (ctx) => {
-    px(ctx, 2, 2, 20, 20, '#0f766e');
-    px(ctx, 4, 4, 16, 16, '#14b8a6');
+    px(ctx, 1, 1, 22, 22, '#38bdf8');
+    px(ctx, 3, 3, 18, 18, '#0284c7');
     px(ctx, 7, 6, 10, 11, '#ffffff');
     px(ctx, 9, 8, 6, 7, '#38bdf8');
+  });
+
+  // 6b. Particle & Beacon Textures (dust puff, gold sparkle, finish flag beacon)
+  makePixelCanvas(scene, 'fx_dust', 6, 6, (ctx) => {
+    px(ctx, 1, 1, 4, 4, '#e2e8f0');
+    px(ctx, 2, 0, 2, 6, '#ffffff');
+  });
+
+  makePixelCanvas(scene, 'fx_sparkle_gold', 6, 6, (ctx) => {
+    px(ctx, 2, 0, 2, 6, '#fef08a');
+    px(ctx, 0, 2, 6, 2, '#fbbf24');
+    px(ctx, 2, 2, 2, 2, '#ffffff');
+  });
+
+  makePixelCanvas(scene, 'finish_flag_beacon', 36, 72, (ctx) => {
+    px(ctx, 6, 10, 4, 62, '#fbbf24');
+    px(ctx, 4, 4, 8, 8, '#fef08a');
+    px(ctx, 10, 12, 24, 16, '#16a34a');
+    px(ctx, 12, 14, 20, 12, '#22c55e');
+    px(ctx, 16, 17, 10, 6, '#fbbf24');
   });
 
   // 7. AARBEE STRUCTURES Pixel Headquarters Landmark (176x188)

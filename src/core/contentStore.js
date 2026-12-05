@@ -65,19 +65,35 @@ class ContentStore {
   }
 
   getMode() {
-    return localStorage.getItem(KEYS.MODE) || 'published';
+    try {
+      return localStorage.getItem(KEYS.MODE) || 'published';
+    } catch {
+      return 'published';
+    }
   }
 
   setMode(mode) {
-    localStorage.setItem(KEYS.MODE, mode === 'draft' ? 'draft' : 'published');
+    try {
+      localStorage.setItem(KEYS.MODE, mode === 'draft' ? 'draft' : 'published');
+    } catch {
+      // ignore storage errors
+    }
   }
 
   getWorkflowStatus() {
-    return localStorage.getItem(KEYS.WORKFLOW_STATUS) || 'DRAFT';
+    try {
+      return localStorage.getItem(KEYS.WORKFLOW_STATUS) || 'DRAFT';
+    } catch {
+      return 'DRAFT';
+    }
   }
 
   setWorkflowStatus(status) {
-    localStorage.setItem(KEYS.WORKFLOW_STATUS, status);
+    try {
+      localStorage.setItem(KEYS.WORKFLOW_STATUS, status);
+    } catch {
+      // ignore storage errors
+    }
   }
 
   getPublishedContent() {
@@ -131,14 +147,22 @@ class ContentStore {
 
   saveDraft(content) {
     const clean = this.normalizeContent(content);
-    localStorage.setItem(KEYS.DRAFT, JSON.stringify(clean));
+    try {
+      localStorage.setItem(KEYS.DRAFT, JSON.stringify(clean));
+    } catch {
+      // ignore storage errors
+    }
     this.setWorkflowStatus('DRAFT');
     return clean;
   }
 
   resetDraftToPublished() {
     const pub = this.getLocalPublishedSnapshot();
-    localStorage.setItem(KEYS.DRAFT, JSON.stringify(pub));
+    try {
+      localStorage.setItem(KEYS.DRAFT, JSON.stringify(pub));
+    } catch {
+      // ignore storage errors
+    }
     this.setWorkflowStatus('DRAFT');
     return pub;
   }

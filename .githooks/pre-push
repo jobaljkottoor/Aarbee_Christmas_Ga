@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "Running pre-push verification (content check + GitHub Pages production build)..."
+npm run verify

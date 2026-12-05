@@ -12,8 +12,16 @@ class AudioEngine {
     this.musicTimer = null;
     this.noteIndex = 0;
     this.isPlayingMusic = false;
+    this.musicMood = 'village';
     this.customMusicElement = null;
     this.customMusicUrl = null;
+  }
+
+  setMusicMood(mood = 'village') {
+    const next = mood === 'steel' || mood === 'aarbee' ? mood : 'village';
+    if (this.musicMood === next) return;
+    this.musicMood = next;
+    this.noteIndex = 0;
   }
 
   ensureContext() {
@@ -126,6 +134,15 @@ class AudioEngine {
         this.playTone(220, 0.12, 'sawtooth', 0.16, 0);
         this.playTone(165, 0.18, 'sawtooth', 0.16, 0.1);
         break;
+      case 'hurt':
+        this.playTone(196, 0.08, 'sawtooth', 0.2, 0);
+        this.playTone(130.81, 0.14, 'square', 0.18, 0.06);
+        break;
+      case 'checkpoint':
+        this.playTone(587.33, 0.08, 'triangle', 0.2, 0);
+        this.playTone(783.99, 0.1, 'triangle', 0.2, 0.07);
+        this.playTone(1046.5, 0.16, 'triangle', 0.22, 0.15);
+        break;
       case 'levelComplete':
         [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, idx) => {
           this.playTone(f, 0.16, 'square', 0.2, idx * 0.09);
@@ -157,18 +174,33 @@ class AudioEngine {
       }
     }
 
-    // 16-bit chiptune Jingle Bells motif (frequencies in Hz, 0 = rest)
-    const melody = [
-      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
-      [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
-      [659.25, 0.22], [783.99, 0.22], [523.25, 0.28], [587.33, 0.18], [659.25, 0.65],
-      [698.46, 0.22], [698.46, 0.22], [698.46, 0.26], [698.46, 0.18],
-      [698.46, 0.22], [659.25, 0.22], [659.25, 0.22], [659.25, 0.18],
-      [659.25, 0.22], [587.33, 0.22], [587.33, 0.22], [659.25, 0.22], [587.33, 0.4], [783.99, 0.45],
-    ];
+    // 16-bit chiptune motifs per biome (frequencies in Hz)
+    const melodies = {
+      village: [
+        [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+        [659.25, 0.22], [659.25, 0.22], [659.25, 0.44],
+        [659.25, 0.22], [783.99, 0.22], [523.25, 0.28], [587.33, 0.18], [659.25, 0.65],
+        [698.46, 0.22], [698.46, 0.22], [698.46, 0.26], [698.46, 0.18],
+        [698.46, 0.22], [659.25, 0.22], [659.25, 0.22], [659.25, 0.18],
+        [659.25, 0.22], [587.33, 0.22], [587.33, 0.22], [659.25, 0.22], [587.33, 0.4], [783.99, 0.45],
+      ],
+      steel: [
+        [329.63, 0.18], [392.0, 0.18], [440.0, 0.18], [523.25, 0.22],
+        [493.88, 0.18], [440.0, 0.18], [392.0, 0.36],
+        [329.63, 0.18], [392.0, 0.18], [440.0, 0.18], [587.33, 0.24],
+        [523.25, 0.18], [493.88, 0.18], [440.0, 0.38],
+      ],
+      aarbee: [
+        [523.25, 0.2], [659.25, 0.2], [783.99, 0.2], [1046.5, 0.36],
+        [783.99, 0.2], [880.0, 0.2], [1046.5, 0.45],
+        [659.25, 0.2], [783.99, 0.2], [880.0, 0.2], [1174.66, 0.36],
+        [1046.5, 0.22], [987.77, 0.22], [1046.5, 0.5],
+      ],
+    };
 
     const step = () => {
       if (!this.isPlayingMusic || !this.musicEnabled) return;
+      const melody = melodies[this.musicMood] || melodies.village;
       const [freq, dur] = melody[this.noteIndex % melody.length];
       this.noteIndex += 1;
       if (freq > 0) {

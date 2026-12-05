@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { audioEngine } from '../core/audioEngine.js';
+import { generatePixelTextures } from './pixelSprites.js';
+import { RunTimer } from '../core/runTimer.js';
 
 export class CelebrationScene extends Phaser.Scene {
   constructor() {
@@ -13,39 +15,84 @@ export class CelebrationScene extends Phaser.Scene {
   create() {
     const w = 960;
     const h = 540;
+    const playerName = this.ctxData?.player?.nickname || 'Christmas Champion';
+    const totalRunMs = Number(this.ctxData?.totalRunMs || 0);
+    const xp = Number(this.ctxData?.xp || 0);
+
+    generatePixelTextures(this, []);
+
     const g = this.add.graphics();
-    g.fillGradientStyle(0x09142b, 0x09142b, 0x1b335e, 0x1b335e, 1);
+    g.fillGradientStyle(0x09142b, 0x09142b, 0x1e2b58, 0x2a1f45, 1);
     g.fillRect(0, 0, w, h);
 
-    // Golden Blueprint Seal
-    g.lineStyle(4, 0xf5c542, 0.9);
-    g.strokeCircle(w / 2, 230, 110);
-    g.fillStyle(0x1d4ed8, 0.35);
-    g.fillCircle(w / 2, 230, 105);
+    // Snow ground
+    g.fillStyle(0xf8fafc, 0.95);
+    g.fillRect(0, 466, w, 74);
+    g.fillStyle(0xdbeafe, 0.8);
+    g.fillRect(0, 480, w, 60);
+
+    // Twinkling stars
+    for (let i = 0; i < 65; i++) {
+      g.fillStyle(0xffffff, i % 3 === 0 ? 0.9 : 0.45);
+      g.fillRect((i * 157) % w, 18 + ((i * 53) % 190), 2, 2);
+    }
+
+    // Aarbee Structures Headquarters lighting up piece by piece
+    const hq = this.add.image(w / 2 + 120, 372, 'aarbee_hq').setAlpha(0.25);
+    this.add.image(w / 2 - 220, 444, 'obj_christmas_tree').setScale(1.8);
+    this.add.image(w / 2 + 270, 444, 'obj_christmas_tree').setScale(1.8);
+
+    // Pixel Santa walking up & delivering gifts
+    const santa = this.add.sprite(180, 444, 'player_santa').setScale(1.35);
+    const giftDrop = this.add.image(w / 2 + 25, 452, 'collectible_gift_gold').setScale(1.2).setAlpha(0);
+
+    this.tweens.add({
+      targets: santa,
+      x: w / 2 - 25,
+      duration: 1200,
+      ease: 'Cubic.easeOut',
+      onComplete: () => {
+        giftDrop.setAlpha(1);
+        this.tweens.add({ targets: hq, alpha: 1, duration: 600 });
+      },
+    });
 
     this.add
-      .text(w / 2, 80, 'SANTA REACHED AARBEE STRUCTURES!', {
+      .text(w / 2, 62, 'HO HO HO! WE MADE IT!', {
         fontFamily: 'monospace',
-        fontSize: '24px',
+        fontSize: '28px',
         fontStyle: 'bold',
         color: '#fde047',
+        stroke: '#060c18',
+        strokeThickness: 5,
       })
       .setOrigin(0.5);
 
     this.add
-      .text(w / 2, 230, '★ JOURNEY COMPLETE!\nMERRY CHRISTMAS! ★', {
+      .text(w / 2, 108, `Thank you, ${playerName}, for helping me reach Aarbee Structures!`, {
         fontFamily: 'monospace',
-        fontSize: '18px',
+        fontSize: '16px',
         fontStyle: 'bold',
         color: '#ffffff',
+        wordWrap: { width: 840 },
         align: 'center',
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(w / 2, 148, `Run Time: ${RunTimer.formatMs(totalRunMs)}   •   Total XP: ${xp}`, {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#86efac',
+        backgroundColor: '#0b1633',
+        padding: { x: 12, y: 6 },
       })
       .setOrigin(0.5);
 
     // Festive fireworks & snow confetti
     this.confetti = [];
     const colors = [0xf5c542, 0xe02b39, 0x2ed573, 0x70a1ff, 0xffffff];
-    for (let i = 0; i < 90; i++) {
+    for (let i = 0; i < 85; i++) {
       const piece = this.add.rectangle(
         Phaser.Math.Between(30, w - 30),
         Phaser.Math.Between(-200, h),
@@ -63,10 +110,11 @@ export class CelebrationScene extends Phaser.Scene {
     audioEngine.playSfx('celebration');
 
     this.add
-      .text(w / 2, 430, 'Preparing your Official Completion Certificate...', {
+      .text(w / 2, 504, 'Generating your personal SANTA unlock code & blessing...', {
         fontFamily: 'monospace',
-        fontSize: '15px',
-        color: '#bfd7f2',
+        fontSize: '14px',
+        color: '#1e3a8a',
+        fontStyle: 'bold',
       })
       .setOrigin(0.5);
 

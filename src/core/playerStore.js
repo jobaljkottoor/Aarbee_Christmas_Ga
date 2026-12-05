@@ -36,18 +36,30 @@ class PlayerStore {
   }
 
   saveAllPlayers(players) {
-    localStorage.setItem(PLAYERS_KEY, JSON.stringify(players));
+    try {
+      localStorage.setItem(PLAYERS_KEY, JSON.stringify(players));
+    } catch {
+      // ignore storage quota or privacy mode errors
+    }
   }
 
   getActivePlayerId() {
-    return localStorage.getItem(ACTIVE_PLAYER_KEY) || null;
+    try {
+      return localStorage.getItem(ACTIVE_PLAYER_KEY) || null;
+    } catch {
+      return null;
+    }
   }
 
   setActivePlayerId(playerId) {
-    if (playerId) {
-      localStorage.setItem(ACTIVE_PLAYER_KEY, playerId);
-    } else {
-      localStorage.removeItem(ACTIVE_PLAYER_KEY);
+    try {
+      if (playerId) {
+        localStorage.setItem(ACTIVE_PLAYER_KEY, playerId);
+      } else {
+        localStorage.removeItem(ACTIVE_PLAYER_KEY);
+      }
+    } catch {
+      // ignore storage quota or privacy mode errors
     }
   }
 
