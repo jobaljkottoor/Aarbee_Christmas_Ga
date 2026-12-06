@@ -35,7 +35,6 @@ function mountPosterPage() {
         </div>
         <div class="game-topbar-actions">
           <a class="pixel-btn pixel-btn-sm pixel-btn-green" href="./index.html">🎮 Play Game</a>
-          <a class="pixel-btn pixel-btn-sm pixel-btn-gold" href="./leaderboard.html">🏆 Leaderboard</a>
         </div>
       </header>
 
@@ -98,7 +97,7 @@ function mountPosterPage() {
         <button type="button" class="pixel-btn pixel-btn-green" id="poster-download-btn">⬇ Download Poster (PNG)</button>
         <button type="button" class="pixel-btn pixel-btn-gold" id="poster-share-btn">📤 Share</button>
         <button type="button" class="pixel-btn" id="poster-print-btn">🖨 Print</button>
-        <a class="pixel-btn pixel-btn-red" href="./leaderboard.html">🏆 Leaderboard</a>
+        <a class="pixel-btn pixel-btn-red" href="./index.html">🎮 Play Again</a>
       </div>
     `;
 

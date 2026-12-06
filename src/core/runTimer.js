@@ -6,6 +6,7 @@ export class RunTimer {
   constructor({ onVisibilityPauseChange } = {}) {
     this.onVisibilityPauseChange = onVisibilityPauseChange || null;
     this.accumulatedMs = 0;
+    this.penaltyMs = 0;
     this.activeSince = null;
     this.started = false;
     this.stopped = false;
@@ -77,11 +78,17 @@ export class RunTimer {
 
   reset() {
     this.accumulatedMs = 0;
+    this.penaltyMs = 0;
     this.activeSince = null;
     this.started = false;
     this.stopped = false;
     this.pauseReasons.clear();
     this._detachVisibility();
+  }
+
+  addPenaltyMs(ms = 3000) {
+    if (!this.started || this.stopped) return;
+    this.penaltyMs += Math.max(0, Math.round(ms || 0));
   }
 
   destroy() {
@@ -92,12 +99,17 @@ export class RunTimer {
     return this.pauseReasons.size > 0;
   }
 
-  getElapsedMs() {
+  getRawElapsedMs() {
     if (!this.started) return 0;
     if (this.activeSince !== null) {
       return Math.max(0, Math.round(this.accumulatedMs + (performance.now() - this.activeSince)));
     }
     return Math.max(0, Math.round(this.accumulatedMs));
+  }
+
+  getElapsedMs() {
+    if (!this.started) return 0;
+    return this.getRawElapsedMs() + this.penaltyMs;
   }
 
   static formatMs(ms) {

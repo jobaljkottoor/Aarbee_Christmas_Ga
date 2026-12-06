@@ -36,6 +36,10 @@ class AudioEngine {
     this.customMusicUrl = null;
     this.activeTrackUrl = null;
     this.sfxCache = new Map();
+    this.decodedBuffers = new Map();
+    this.loadingBuffers = new Set();
+    this.failedBuffers = new Set();
+    this.lastSfxAt = new Map();
   }
 
   setMusicMood(mood = 'village') {
@@ -48,6 +52,34 @@ class AudioEngine {
     }
   }
 
+  preloadSfxBuffers() {
+    const ctx = this.ctx;
+    if (!ctx || typeof fetch !== 'function') return;
+    Object.values(CC0_SFX_MAP).forEach((url) => this.loadBuffer(url));
+  }
+
+  loadBuffer(url) {
+    if (!url || !this.ctx || this.decodedBuffers.has(url) || this.loadingBuffers.has(url) || this.failedBuffers.has(url)) {
+      return;
+    }
+    this.loadingBuffers.add(url);
+    fetch(url)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((arr) => this.ctx.decodeAudioData(arr))
+      .then((audioBuf) => {
+        this.decodedBuffers.set(url, audioBuf);
+      })
+      .catch(() => {
+        this.failedBuffers.add(url);
+      })
+      .finally(() => {
+        this.loadingBuffers.delete(url);
+      });
+  }
+
   ensureContext() {
     if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -57,6 +89,9 @@ class AudioEngine {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
+    }
+    if (this.ctx) {
+      this.preloadSfxBuffers();
     }
     return this.ctx;
   }
@@ -103,7 +138,30 @@ class AudioEngine {
   }
 
   playAudioFile(url, volScale = 0.75) {
-    if (typeof Audio === 'undefined' || !url) return false;
+    if (!url) return false;
+    // Prefer Web Audio BufferSource to avoid HTMLAudioElement pool exhaustion & stalls
+    const ctx = this.ensureContext();
+    if (ctx && !url.startsWith('data:')) {
+      const buf = this.decodedBuffers.get(url);
+      if (buf) {
+        try {
+          const src = ctx.createBufferSource();
+          const gain = ctx.createGain();
+          src.buffer = buf;
+          gain.gain.setValueAtTime(Math.max(0.001, Math.min(1, this.volume * volScale)), ctx.currentTime);
+          src.connect(gain);
+          gain.connect(ctx.destination);
+          src.start(0);
+          return true;
+        } catch {
+          return false;
+        }
+      }
+      this.loadBuffer(url);
+      return false;
+    }
+
+    if (typeof Audio === 'undefined') return false;
     try {
       let base = this.sfxCache.get(url);
       if (!base) {
@@ -111,9 +169,9 @@ class AudioEngine {
         base.preload = 'auto';
         this.sfxCache.set(url, base);
       }
-      const clone = base.cloneNode(true);
-      clone.volume = Math.max(0, Math.min(1, this.volume * volScale));
-      const p = clone.play();
+      base.volume = Math.max(0, Math.min(1, this.volume * volScale));
+      base.currentTime = 0;
+      const p = base.play();
       if (p && typeof p.catch === 'function') {
         p.catch(() => {});
       }
@@ -125,6 +183,11 @@ class AudioEngine {
 
   playSfx(name, customAudioUrl = null) {
     if (!this.sfxEnabled) return;
+    const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const prevMs = this.lastSfxAt.get(name) || 0;
+    if (nowMs - prevMs < 45) return;
+    this.lastSfxAt.set(name, nowMs);
+
     if (customAudioUrl) {
       if (this.playAudioFile(customAudioUrl, 0.85)) return;
     }

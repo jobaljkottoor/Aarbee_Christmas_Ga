@@ -266,6 +266,10 @@ export class StoryIntroScene extends Phaser.Scene {
     };
 
     btnBg.on('pointerdown', beginJourney);
+    this.input.keyboard?.enableGlobalCapture?.();
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     this.input.keyboard?.on('keydown-ENTER', beginJourney);
     this.input.keyboard?.on('keydown-SPACE', beginJourney);
 
@@ -273,7 +277,7 @@ export class StoryIntroScene extends Phaser.Scene {
   }
 
   update(_time, delta) {
-    const dt = delta / 1000;
+    const dt = Math.min(delta, 50) / 1000;
     for (const s of this.snowDots) {
       s.dot.y += s.speed * dt;
       if (s.dot.y > 540) {

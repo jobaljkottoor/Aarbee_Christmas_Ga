@@ -183,7 +183,7 @@ export const apiClient = {
         return {
           ok: false,
           localOnly: true,
-          error: 'Code not found in this browser (backend URL not configured). Complete the run on this device first.',
+          error: 'Unlock code not found on this device. Please complete Santa\'s Christmas Run first or check the spelling.',
         };
       }
       if (found.status === 'REDEEMED') {

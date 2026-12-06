@@ -354,87 +354,155 @@ export function generatePixelTextures(scene, customAssets = []) {
     px(ctx, 9, 11, 8, 4, '#ffffff');
   });
 
-  // 5. Runner Obstacles (Crisp high-contrast silhouettes with red danger accents)
-  makePixelCanvas(scene, 'obstacle_fallen_tree', 56, 36, (ctx) => {
-    px(ctx, 2, 30, 52, 6, '#ef4444'); // red danger ground highlight
-    px(ctx, 4, 12, 48, 20, '#451a03');
-    px(ctx, 6, 14, 44, 14, '#78350f');
-    px(ctx, 8, 16, 34, 8, '#92400e');
-    px(ctx, 10, 8, 28, 6, '#f8fafc'); // snow cap
-    px(ctx, 42, 14, 10, 14, '#d97706'); // cut trunk end
-    px(ctx, 45, 17, 4, 8, '#fde68a');
+  // 5. Runner Obstacles (High-contrast silhouettes with crisp dark outlines & bright hazard accents)
+  makePixelCanvas(scene, 'obstacle_fallen_tree', 60, 40, (ctx) => {
+    px(ctx, 2, 33, 56, 7, '#0f172a');
+    px(ctx, 3, 34, 54, 5, '#ef4444'); // bright danger ground strip
+    px(ctx, 6, 35, 10, 3, '#fde047');
+    px(ctx, 25, 35, 10, 3, '#fde047');
+    px(ctx, 44, 35, 10, 3, '#fde047');
+    px(ctx, 3, 12, 54, 22, '#0f172a'); // crisp outer outline
+    px(ctx, 5, 14, 50, 18, '#78350f');
+    px(ctx, 7, 16, 36, 10, '#b45309');
+    px(ctx, 9, 18, 28, 4, '#d97706');
+    px(ctx, 9, 6, 32, 8, '#0f172a'); // outlined snow cap
+    px(ctx, 11, 8, 28, 5, '#ffffff');
+    px(ctx, 43, 14, 12, 18, '#f59e0b'); // bright cut trunk end
+    px(ctx, 46, 17, 6, 12, '#fef08a');
   });
 
-  makePixelCanvas(scene, 'obstacle_snowball', 38, 38, (ctx) => {
-    px(ctx, 6, 2, 26, 34, '#94a3b8');
-    px(ctx, 2, 6, 34, 26, '#e2e8f0');
-    px(ctx, 6, 6, 26, 24, '#ffffff');
-    px(ctx, 10, 24, 18, 6, '#cbd5e1');
-    px(ctx, 4, 34, 30, 4, '#ef4444'); // danger warning shadow
+  makePixelCanvas(scene, 'obstacle_snowball', 42, 42, (ctx) => {
+    px(ctx, 3, 35, 36, 7, '#0f172a');
+    px(ctx, 4, 36, 34, 5, '#ef4444'); // vivid danger base
+    px(ctx, 8, 37, 8, 3, '#fde047');
+    px(ctx, 26, 37, 8, 3, '#fde047');
+    px(ctx, 6, 2, 30, 34, '#0f172a'); // thick dark outline so it pops against white/blue
+    px(ctx, 2, 6, 38, 26, '#0f172a');
+    px(ctx, 8, 4, 26, 30, '#38bdf8');
+    px(ctx, 4, 8, 34, 22, '#e0f2fe');
+    px(ctx, 8, 8, 26, 20, '#ffffff');
+    px(ctx, 11, 10, 8, 6, '#bae6fd');
+    px(ctx, 5, 18, 32, 5, '#ef4444'); // hazard warning band
+    px(ctx, 9, 19, 6, 3, '#fde047');
+    px(ctx, 27, 19, 6, 3, '#fde047');
   });
 
-  makePixelCanvas(scene, 'obstacle_ice_block', 40, 42, (ctx) => {
-    px(ctx, 2, 36, 36, 6, '#ef4444');
-    px(ctx, 2, 4, 36, 34, '#0369a1');
-    px(ctx, 5, 7, 30, 28, '#0ea5e9');
-    px(ctx, 7, 9, 12, 12, '#e0f2fe');
-    px(ctx, 21, 20, 10, 10, '#7dd3fc');
-    px(ctx, 10, 2, 20, 4, '#ffffff');
+  makePixelCanvas(scene, 'obstacle_ice_block', 44, 46, (ctx) => {
+    px(ctx, 2, 38, 40, 8, '#0f172a');
+    px(ctx, 3, 39, 38, 6, '#ef4444');
+    px(ctx, 6, 40, 10, 4, '#fde047');
+    px(ctx, 28, 40, 10, 4, '#fde047');
+    px(ctx, 2, 2, 40, 37, '#0f172a'); // dark border
+    px(ctx, 4, 4, 36, 33, '#fde047'); // bright amber contrast rim
+    px(ctx, 6, 6, 32, 29, '#0284c7');
+    px(ctx, 8, 8, 28, 25, '#38bdf8');
+    px(ctx, 10, 10, 12, 12, '#ffffff'); // bright ice glint
+    px(ctx, 24, 20, 10, 10, '#e0f2fe');
   });
 
-  makePixelCanvas(scene, 'obstacle_fallen_beam', 60, 34, (ctx) => {
-    px(ctx, 2, 2, 56, 7, '#ef4444'); // top flange
-    px(ctx, 2, 2, 56, 2, '#fecaca');
-    px(ctx, 8, 9, 44, 16, '#991b1b'); // web
-    px(ctx, 2, 25, 56, 7, '#f59e0b'); // bottom flange
-    px(ctx, 12, 13, 6, 8, '#fbbf24');
-    px(ctx, 27, 13, 6, 8, '#fbbf24');
-    px(ctx, 42, 13, 6, 8, '#fbbf24');
+  makePixelCanvas(scene, 'obstacle_fallen_beam', 64, 38, (ctx) => {
+    px(ctx, 0, 0, 64, 38, '#0f172a'); // dark outline
+    px(ctx, 2, 32, 60, 6, '#ef4444'); // ground danger strip
+    px(ctx, 2, 2, 60, 8, '#fde047'); // bright yellow top flange
+    px(ctx, 2, 2, 60, 3, '#ffffff');
+    px(ctx, 8, 10, 48, 15, '#dc2626'); // bright crimson web
+    px(ctx, 2, 25, 60, 8, '#f59e0b'); // bottom flange
+    px(ctx, 12, 14, 6, 7, '#fef08a');
+    px(ctx, 29, 14, 6, 7, '#fef08a');
+    px(ctx, 46, 14, 6, 7, '#fef08a');
   });
 
-  makePixelCanvas(scene, 'obstacle_gusset', 42, 42, (ctx) => {
-    px(ctx, 2, 36, 38, 6, '#fbbf24');
-    ctx.fillStyle = '#dc2626';
+  makePixelCanvas(scene, 'obstacle_gusset', 46, 46, (ctx) => {
+    px(ctx, 2, 38, 42, 8, '#0f172a');
+    px(ctx, 3, 39, 40, 6, '#fde047');
+    ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.moveTo(4, 38);
-    ctx.lineTo(38, 38);
-    ctx.lineTo(4, 4);
+    ctx.moveTo(2, 40);
+    ctx.lineTo(44, 40);
+    ctx.lineTo(2, 2);
     ctx.closePath();
     ctx.fill();
-    px(ctx, 8, 28, 5, 5, '#fef08a');
-    px(ctx, 19, 28, 5, 5, '#fef08a');
-    px(ctx, 8, 17, 5, 5, '#fef08a');
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(4, 38);
+    ctx.lineTo(40, 38);
+    ctx.lineTo(4, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(6, 36);
+    ctx.lineTo(35, 36);
+    ctx.lineTo(6, 9);
+    ctx.closePath();
+    ctx.fill();
+    px(ctx, 9, 28, 5, 5, '#fef08a');
+    px(ctx, 20, 28, 5, 5, '#fef08a');
+    px(ctx, 9, 17, 5, 5, '#fef08a');
   });
 
-  makePixelCanvas(scene, 'obstacle_bracing', 80, 42, (ctx) => {
-    // Overhead steel bracing barrier with hazard chevrons (SLIDE UNDER!)
-    px(ctx, 0, 0, 80, 8, '#64748b');
-    px(ctx, 0, 8, 80, 24, '#1e293b');
-    for (let x = 4; x < 76; x += 16) {
-      px(ctx, x, 10, 8, 20, '#ef4444');
-      px(ctx, x + 8, 10, 8, 20, '#fbbf24');
+  makePixelCanvas(scene, 'obstacle_bracing', 84, 44, (ctx) => {
+    // Overhead steel bracing barrier with high-contrast chevrons (SLIDE UNDER!)
+    px(ctx, 0, 0, 84, 44, '#0f172a');
+    px(ctx, 2, 2, 80, 6, '#94a3b8');
+    px(ctx, 2, 8, 80, 26, '#1e293b');
+    for (let x = 4; x < 78; x += 16) {
+      px(ctx, x, 10, 8, 22, '#ef4444');
+      px(ctx, x + 8, 10, 8, 22, '#fde047');
     }
-    px(ctx, 0, 32, 80, 10, '#ef4444');
-    px(ctx, 0, 34, 80, 4, '#fef08a');
+    px(ctx, 2, 34, 80, 8, '#ef4444');
+    px(ctx, 2, 36, 80, 4, '#fef08a');
   });
 
-  makePixelCanvas(scene, 'obstacle_bolt_assembly', 38, 38, (ctx) => {
-    px(ctx, 2, 30, 34, 8, '#991b1b');
-    px(ctx, 12, 10, 14, 20, '#cbd5e1');
-    px(ctx, 14, 15, 10, 2, '#64748b');
-    px(ctx, 14, 21, 10, 2, '#64748b');
-    px(ctx, 6, 2, 26, 9, '#ef4444');
-    px(ctx, 10, 4, 18, 4, '#fecaca');
+  makePixelCanvas(scene, 'obstacle_hanging_icicles', 72, 36, (ctx) => {
+    // Overhead snowy timber beam with sharp icicles pointing DOWNWARD (SLIDE UNDER!)
+    px(ctx, 0, 0, 72, 12, '#0f172a');
+    px(ctx, 2, 2, 68, 4, '#ffffff');
+    px(ctx, 2, 6, 68, 5, '#92400e');
+    // 5 downward-pointing icicles with dark outline + bright cyan/white + amber danger tips
+    const spikes = [
+      { x: 6, h: 22 },
+      { x: 20, h: 24 },
+      { x: 34, h: 20 },
+      { x: 48, h: 24 },
+      { x: 60, h: 21 },
+    ];
+    spikes.forEach(({ x, h }) => {
+      px(ctx, x - 1, 11, 10, Math.round(h * 0.55), '#0f172a');
+      px(ctx, x + 1, 11 + Math.round(h * 0.55), 6, Math.round(h * 0.45), '#0f172a');
+      px(ctx, x, 11, 8, Math.round(h * 0.55), '#38bdf8');
+      px(ctx, x + 2, 11, 3, Math.round(h * 0.5), '#ffffff');
+      px(ctx, x + 2, 11 + Math.round(h * 0.55), 4, Math.round(h * 0.35), '#bae6fd');
+      px(ctx, x + 2, 11 + h - 4, 4, 4, '#ef4444');
+    });
   });
 
-  makePixelCanvas(scene, 'obstacle_spark_cart', 50, 38, (ctx) => {
-    px(ctx, 4, 14, 42, 16, '#dc2626');
-    px(ctx, 8, 16, 34, 10, '#334155');
-    px(ctx, 10, 19, 10, 4, '#fbbf24');
-    px(ctx, 8, 30, 10, 8, '#0f172a');
-    px(ctx, 32, 30, 10, 8, '#0f172a');
-    px(ctx, 16, 4, 5, 10, '#fde047');
-    px(ctx, 28, 2, 5, 12, '#fbbf24');
+  makePixelCanvas(scene, 'obstacle_bolt_assembly', 42, 42, (ctx) => {
+    px(ctx, 2, 33, 38, 9, '#0f172a');
+    px(ctx, 3, 34, 36, 7, '#ef4444');
+    px(ctx, 8, 35, 8, 4, '#fde047');
+    px(ctx, 26, 35, 8, 4, '#fde047');
+    px(ctx, 11, 10, 20, 24, '#0f172a');
+    px(ctx, 13, 12, 16, 20, '#e2e8f0');
+    px(ctx, 15, 16, 12, 3, '#475569');
+    px(ctx, 15, 23, 12, 3, '#475569');
+    px(ctx, 5, 2, 32, 11, '#0f172a');
+    px(ctx, 7, 4, 28, 7, '#fde047');
+    px(ctx, 9, 5, 24, 4, '#ef4444');
+  });
+
+  makePixelCanvas(scene, 'obstacle_spark_cart', 54, 42, (ctx) => {
+    px(ctx, 2, 12, 50, 22, '#0f172a');
+    px(ctx, 4, 14, 46, 18, '#ef4444');
+    px(ctx, 8, 17, 38, 11, '#1e293b');
+    px(ctx, 10, 20, 12, 5, '#fde047');
+    px(ctx, 28, 20, 14, 5, '#38bdf8');
+    px(ctx, 7, 32, 12, 10, '#0f172a');
+    px(ctx, 10, 35, 6, 4, '#94a3b8');
+    px(ctx, 35, 32, 12, 10, '#0f172a');
+    px(ctx, 38, 35, 6, 4, '#94a3b8');
+    px(ctx, 16, 2, 6, 11, '#fde047');
+    px(ctx, 30, 0, 6, 13, '#fef08a');
   });
 
   makePixelCanvas(scene, 'pit_marker', 16, 36, (ctx) => {

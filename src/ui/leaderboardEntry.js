@@ -3,6 +3,11 @@ import '../styles/game.css';
 import '../styles/leaderboard.css';
 
 import { apiClient } from '../core/api.js';
+import {
+  isLeaderboardUnlocked,
+  lockLeaderboard,
+  verifyLeaderboardCredentials,
+} from '../core/leaderboardAuth.js';
 import { playerStore } from '../core/playerStore.js';
 import { RunTimer } from '../core/runTimer.js';
 import { escapeHtml, formatDate } from '../core/utils.js';
@@ -16,7 +21,75 @@ function renderLightsBar() {
   return `<div class="xmas-lights-bar" aria-hidden="true">${bulbs}</div>`;
 }
 
-async function mountLeaderboard() {
+function renderGateShell(errorMsg = '') {
+  rootEl.innerHTML = `
+    <div class="game-shell">
+      <canvas class="snowfall-canvas" id="ssh-snow-canvas"></canvas>
+      ${renderLightsBar()}
+      <header class="game-topbar">
+        <div class="game-brand">
+          <div class="game-brand-badge">🔐</div>
+          <div>
+            <div class="game-brand-title">SECRET CHRISTMAS STANDINGS</div>
+            <div class="game-brand-sub">Easter-Egg Access Only • Encrypted Verification</div>
+          </div>
+        </div>
+        <div class="game-topbar-actions">
+          <a class="pixel-btn pixel-btn-sm pixel-btn-green" href="./index.html">🎮 Back to Game</a>
+        </div>
+      </header>
+
+      <main class="game-main">
+        <section class="pixel-panel" style="max-width:480px;margin:28px auto;text-align:center;">
+          <div style="font-size:44px;margin-bottom:8px;">🎅🗝️🔒</div>
+          <h1 class="pixel-heading" style="font-size:16px;">ENTER SECRET LEADERBOARD KEY</h1>
+          <p style="font-size:13.5px;color:#bfd7f2;line-height:1.55;margin-bottom:16px;">
+            You discovered the hidden leaderboard! Enter your <strong>Special Key Code</strong> and the <strong>Common Password</strong> to view the Google Sheets standings.
+          </p>
+          <div style="text-align:left;display:flex;flex-direction:column;gap:12px;">
+            <label style="font-size:12.5px;color:#fde047;font-weight:700;">
+              Special Key Code
+              <input type="text" class="retro-input" id="lb-key-input" placeholder="e.g. AARBEE-..." autocomplete="off" style="text-transform:uppercase;" />
+            </label>
+            <label style="font-size:12.5px;color:#fde047;font-weight:700;">
+              Common Password
+              <input type="password" class="retro-input" id="lb-pass-input" placeholder="Enter common password..." autocomplete="off" />
+            </label>
+          </div>
+          <button type="button" class="pixel-btn pixel-btn-gold" id="lb-unlock-btn" style="margin-top:16px;width:100%;">
+            🔓 Unlock Leaderboard
+          </button>
+          ${errorMsg ? `<p style="color:#fda4af;margin-top:12px;font-size:13px;">${escapeHtml(errorMsg)}</p>` : ''}
+        </section>
+      </main>
+    </div>
+  `;
+
+  startSnowfall(rootEl.querySelector('#ssh-snow-canvas'), false);
+  const keyInput = rootEl.querySelector('#lb-key-input');
+  const passInput = rootEl.querySelector('#lb-pass-input');
+  const unlockBtn = rootEl.querySelector('#lb-unlock-btn');
+  setTimeout(() => keyInput?.focus(), 40);
+
+  const attemptUnlock = async () => {
+    unlockBtn.disabled = true;
+    const res = await verifyLeaderboardCredentials(keyInput?.value, passInput?.value);
+    if (!res.ok) {
+      renderGateShell(res.error);
+      return;
+    }
+    await mountUnlockedLeaderboard();
+  };
+
+  unlockBtn?.addEventListener('click', attemptUnlock);
+  [keyInput, passInput].forEach((el) => {
+    el?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') attemptUnlock();
+    });
+  });
+}
+
+async function mountUnlockedLeaderboard() {
   const activePlayer = playerStore.getActivePlayer();
 
   rootEl.innerHTML = `
@@ -35,6 +108,7 @@ async function mountLeaderboard() {
           <a class="pixel-btn pixel-btn-sm pixel-btn-green" href="./index.html">🎮 Play Game</a>
           <a class="pixel-btn pixel-btn-sm pixel-btn-gold" href="./poster.html">🎁 Unlock Poster</a>
           <button type="button" class="pixel-btn pixel-btn-sm" id="lb-refresh-btn">↻ Refresh</button>
+          <button type="button" class="pixel-btn pixel-btn-sm pixel-btn-red" id="lb-lock-btn">🔒 Lock</button>
         </div>
       </header>
 
@@ -47,7 +121,7 @@ async function mountLeaderboard() {
       </main>
 
       <footer class="game-footer">
-        <div><strong>Santa's Christmas Run</strong> • Shared Employee Standings</div>
+        <div><strong>Santa's Christmas Run</strong> • Protected Google Sheets Standings</div>
         <div><a class="studio-discreet-link" href="./admin.html">Admin</a></div>
       </footer>
     </div>
@@ -56,6 +130,12 @@ async function mountLeaderboard() {
   startSnowfall(rootEl.querySelector('#ssh-snow-canvas'), false);
   const contentEl = rootEl.querySelector('#lb-content');
   const refreshBtn = rootEl.querySelector('#lb-refresh-btn');
+  const lockBtn = rootEl.querySelector('#lb-lock-btn');
+
+  lockBtn?.addEventListener('click', () => {
+    lockLeaderboard();
+    renderGateShell();
+  });
 
   async function loadData() {
     refreshBtn.disabled = true;
@@ -128,7 +208,7 @@ async function mountLeaderboard() {
           myEntry
             ? `<span class="badge-pill gold">Your Best Rank: #${myEntry.rank} (${RunTimer.formatMs(myEntry.totalTimeMs)})</span>`
             : activePlayer
-              ? `<span class="badge-pill">Playing as ${escapeHtml(activePlayer.nickname)} — finish all 5 stages to rank!</span>`
+              ? `<span class="badge-pill">Playing as ${escapeHtml(activePlayer.nickname)} — complete Santa's Christmas Run to rank!</span>`
               : ''
         }
       </div>
@@ -184,4 +264,8 @@ async function mountLeaderboard() {
   await loadData();
 }
 
-mountLeaderboard();
+if (isLeaderboardUnlocked()) {
+  mountUnlockedLeaderboard();
+} else {
+  renderGateShell();
+}

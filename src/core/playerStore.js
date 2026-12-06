@@ -2,6 +2,36 @@ import { deepClone, generatePlayerId } from './utils.js';
 
 const PLAYERS_KEY = 'ssh_players_v1';
 const ACTIVE_PLAYER_KEY = 'ssh_active_player_id_v1';
+const PROD_CLEAN_KEY = 'ssh_prod_clean_v1';
+
+function cleanupLegacyTestProfiles() {
+  try {
+    if (typeof localStorage === 'undefined' || localStorage.getItem(PROD_CLEAN_KEY) === '1') return;
+    localStorage.setItem(PROD_CLEAN_KEY, '1');
+    const raw = localStorage.getItem(PLAYERS_KEY);
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return;
+    const isTestName = (name) => {
+      const n = String(name || '').trim().toLowerCase();
+      return n === 'test' || n === 'r&d tester' || n === 'tester';
+    };
+    const filtered = list.filter((p) => !isTestName(p?.nickname));
+    localStorage.setItem(PLAYERS_KEY, JSON.stringify(filtered));
+    const activeId = localStorage.getItem(ACTIVE_PLAYER_KEY);
+    if (activeId && !filtered.some((p) => p.playerId === activeId)) {
+      if (filtered[0]?.playerId) {
+        localStorage.setItem(ACTIVE_PLAYER_KEY, filtered[0].playerId);
+      } else {
+        localStorage.removeItem(ACTIVE_PLAYER_KEY);
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+cleanupLegacyTestProfiles();
 
 function createEmptyProgress() {
   return {

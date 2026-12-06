@@ -249,7 +249,7 @@ export class GiftFinaleScene extends Phaser.Scene {
   }
 
   update(_time, delta) {
-    const dt = delta / 1000;
+    const dt = Math.min(delta, 50) / 1000;
     for (const c of this.confetti) {
       c.sp.y += c.vy * dt;
       c.sp.x += c.vx * dt;

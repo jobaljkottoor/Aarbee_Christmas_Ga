@@ -495,6 +495,8 @@
 
 .game-shell.is-playing .game-topbar {
   padding: 5px 14px;
+  backdrop-filter: none;
+  background: rgba(11, 22, 51, 0.96);
 }
 
 .game-shell.is-playing .game-main {
@@ -521,19 +523,25 @@
 
 .play-hud {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 12px;
   background: rgba(9, 19, 43, 0.94);
   border: 2px solid var(--g-gold);
   border-radius: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.play-hud::-webkit-scrollbar {
+  display: none;
 }
 
 .hud-metrics {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
   font-family: var(--g-ui-font);
@@ -551,6 +559,12 @@
   border: 2px solid #3b82f6;
   color: var(--g-snow);
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-timer {
+  min-width: 118px;
+  justify-content: center;
 }
 
 .hud-chip.hud-player {
@@ -558,10 +572,28 @@
   color: #fde047;
 }
 
-.hud-chip.hud-hearts {
-  border-color: #f43f5e;
-  background: #2b1022;
-  letter-spacing: 2px;
+@keyframes hud-penalty-anim {
+  0% { background: #991b1b; border-color: #ef4444; color: #fecaca; transform: scale(1.08); }
+  100% { background: #172e63; border-color: #3b82f6; color: var(--g-snow); transform: scale(1); }
+}
+
+.hud-penalty-flash {
+  animation: hud-penalty-anim 0.55s ease-out;
+}
+
+.hud-overlay-badges {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  z-index: 14;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  font-family: var(--g-ui-font);
+  font-size: 12.5px;
+  font-weight: 800;
 }
 
 .hud-goal-inline {
@@ -654,10 +686,11 @@
 
 .phaser-wrapper {
   position: relative;
-  flex: 0 0 auto;
-  width: min(100%, calc((100vh - 152px) * 16 / 9));
-  aspect-ratio: 16 / 9;
-  margin: auto;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
   background: #071126;
   border: 3px solid #fbbf24;
   border-radius: 8px;
@@ -670,6 +703,8 @@
 
 .phaser-wrapper canvas {
   display: block;
+  max-width: 100%;
+  max-height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -755,17 +790,17 @@
   border-color: #fca5a5;
 }
 
-/* Non-blocking Steel Detailing Educational Term Pop-up */
+/* Non-blocking Steel Detailing Educational Term Pop-up (top-left so right look-ahead stays clear) */
 .term-popup-card {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   z-index: 15;
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 300px;
-  padding: 8px 11px;
+  max-width: 330px;
+  padding: 7px 11px;
   background: rgba(9, 19, 43, 0.94);
   border: 2px solid #38bdf8;
   border-radius: 12px;

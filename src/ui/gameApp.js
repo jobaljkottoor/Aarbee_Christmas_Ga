@@ -106,7 +106,7 @@ export class GameApp {
   ensurePreviewPlayer() {
     let p = playerStore.getActivePlayer();
     if (!p) {
-      p = playerStore.registerPlayer({ nickname: 'R&D Tester', characterId: 'sparky' });
+      p = playerStore.registerPlayer({ nickname: 'Santa Preview', characterId: 'sparky' });
     }
     return p;
   }
@@ -189,19 +189,18 @@ export class GameApp {
 
     this.rootEl.innerHTML = `
       <div class="game-shell ${this.screen === 'play' ? 'is-playing' : ''}">
-        <canvas class="snowfall-canvas" id="ssh-snow-canvas"></canvas>
+        ${this.screen !== 'play' ? '<canvas class="snowfall-canvas" id="ssh-snow-canvas"></canvas>' : ''}
         ${this.renderLightsBar()}
         <header class="game-topbar">
           <div class="game-brand">
-            <div class="game-brand-badge">🎅</div>
+            <div class="game-brand-badge" id="brand-easter-egg" title="Santa's Christmas Run">🎅</div>
             <div>
               <div class="game-brand-title">SANTA'S CHRISTMAS RUN</div>
               <div class="game-brand-sub">The Journey to Aarbee Structures${this.previewMode ? ' • [STUDIO PREVIEW]' : ''}</div>
             </div>
           </div>
           <div class="game-topbar-actions">
-            ${this.screen !== 'play' ? `<a class="pixel-btn pixel-btn-sm pixel-btn-gold" href="./leaderboard.html">🏆 Leaderboard</a>` : ''}
-            ${this.screen !== 'play' ? `<a class="pixel-btn pixel-btn-sm" href="./poster.html">🎁 Poster</a>` : ''}
+            ${this.screen !== 'play' ? `<a class="pixel-btn pixel-btn-sm pixel-btn-gold" href="./poster.html">🎁 Poster</a>` : ''}
             <button type="button" class="pixel-btn pixel-btn-sm" id="nav-howto-btn">Controls</button>
             <button type="button" class="pixel-btn pixel-btn-sm" id="nav-sound-btn">${this.soundPref.musicEnabled ? '🔊 Sound' : '🔇 Muted'}</button>
             <button type="button" class="pixel-btn pixel-btn-sm" id="nav-home-btn">Home</button>
@@ -217,7 +216,9 @@ export class GameApp {
     `;
 
     const snowCanvas = this.rootEl.querySelector('#ssh-snow-canvas');
-    this.stopSnow = startSnowfall(snowCanvas, Boolean(this.soundPref.reducedAnimation || s.reducedAnimation));
+    this.stopSnow = snowCanvas
+      ? startSnowfall(snowCanvas, Boolean(this.soundPref.reducedAnimation || s.reducedAnimation))
+      : null;
 
     this.bindTopbar();
     this.bindFooter();
@@ -256,6 +257,31 @@ export class GameApp {
       sc?.setPausedState?.(true, 'info-modal');
       this.openSoundModal(() => sc?.setPausedState?.(false, 'info-modal'));
     });
+
+    // Hidden Easter-egg trigger: tap Santa badge 5 times within 3 seconds (or press Ctrl+Shift+L)
+    let eggCount = 0;
+    let eggTimer = null;
+    this.rootEl.querySelector('#brand-easter-egg')?.addEventListener('click', () => {
+      eggCount += 1;
+      clearTimeout(eggTimer);
+      eggTimer = setTimeout(() => {
+        eggCount = 0;
+      }, 3000);
+      if (eggCount >= 5) {
+        eggCount = 0;
+        clearTimeout(eggTimer);
+        window.location.href = './leaderboard.html';
+      }
+    });
+
+    const onSecretShortcut = (e) => {
+      if (this.screen !== 'play' && e.ctrlKey && e.shiftKey && e.key?.toLowerCase() === 'l') {
+        e.preventDefault();
+        window.location.href = './leaderboard.html';
+      }
+    };
+    window.addEventListener('keydown', onSecretShortcut);
+    this._screenCleanupFns.push(() => window.removeEventListener('keydown', onSecretShortcut));
   }
 
   bindFooter() {
@@ -268,11 +294,13 @@ export class GameApp {
 
   getActiveRunnerOrLevelScene() {
     if (this.screen !== 'play' || !this.phaserGame) return null;
-    return (
-      this.phaserGame.scene.getScene('RunnerScene') ||
-      this.phaserGame.scene.getScene('LevelScene') ||
-      null
-    );
+    if (this.phaserGame.scene.isActive('RunnerScene')) {
+      return this.phaserGame.scene.getScene('RunnerScene');
+    }
+    if (this.phaserGame.scene.isActive('LevelScene')) {
+      return this.phaserGame.scene.getScene('LevelScene');
+    }
+    return null;
   }
 
   /* ---------------- LANDING PAGE ---------------- */
@@ -280,7 +308,7 @@ export class GameApp {
     return `
       <section class="pixel-panel landing-hero">
         <div>
-          <span class="hero-badge">2D PIXEL-ART CHRISTMAS RUNNER CAMPAIGN</span>
+          <span class="hero-badge">CHRISTMAS CAMPAIGN</span>
           <h1 class="hero-title">SANTA'S CHRISTMAS RUN</h1>
           <p class="hero-subtitle">THE JOURNEY TO AARBEE STRUCTURES</p>
           <p style="font-size:15.5px;line-height:1.65;color:#dbeafe;">
@@ -299,7 +327,7 @@ export class GameApp {
             <button type="button" class="pixel-btn" id="land-howto-btn">? CONTROLS</button>
           </div>
           <p style="font-size:12.5px;color:#93c5fd;margin-top:14px;">
-            Target duration: ~2–3 minutes • Fastest valid time wins Rank #1 (XP tie-breaker)
+            Target duration: ~2–3 minutes • Secret Santa Week: 15 Dec • Christmas Celebration: 22 Dec
           </p>
         </div>
 
@@ -364,7 +392,7 @@ export class GameApp {
         <section class="pixel-panel">
           <h2 class="pixel-heading" style="font-size:15px;">🎅 ENTER YOUR NAME TO PLAY</h2>
           <p style="font-size:14px;color:#dbeafe;margin-bottom:14px;">
-            Enter your employee name or nickname for the Aarbee Christmas Leaderboard and your personal invitation unlock code!
+            Enter your employee name or nickname to receive your personal Aarbee Christmas invitation unlock code!
           </p>
           <label style="font-size:13px;color:#f5c542;font-weight:700;">Your Name / Nickname</label>
           <input type="text" class="retro-input" id="reg-nickname" maxlength="28" placeholder="e.g. Alex_Aarbee" />
@@ -404,7 +432,10 @@ export class GameApp {
                         <div style="font-size:11.5px;color:#93c5fd;">Best XP: ${p.progress?.score || 0}</div>
                       </div>
                     </div>
-                    <button type="button" class="pixel-btn pixel-btn-gold pixel-btn-sm resume-btn" data-pid="${escapeHtml(p.playerId)}">Play ▶</button>
+                    <div style="display:flex;gap:6px;align-items:center;">
+                      <button type="button" class="pixel-btn pixel-btn-gold pixel-btn-sm resume-btn" data-pid="${escapeHtml(p.playerId)}">Play ▶</button>
+                      <button type="button" class="pixel-btn pixel-btn-red pixel-btn-sm del-profile-btn" data-pid="${escapeHtml(p.playerId)}" title="Remove profile">✕</button>
+                    </div>
                   </div>
                 `
                     )
@@ -463,6 +494,13 @@ export class GameApp {
         }
       });
     });
+
+    this.rootEl.querySelectorAll('.del-profile-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        playerStore.deletePlayer(btn.dataset.pid);
+        this.render();
+      });
+    });
   }
 
   /* ---------------- ACTIVE GAME SCREEN (6-SCENE RUNNER) ---------------- */
@@ -481,16 +519,13 @@ export class GameApp {
         <div class="play-hud">
           <div class="hud-metrics">
             <span class="hud-chip hud-player" id="hud-player">🎅 ${escapeHtml(player.nickname)}</span>
-            <span class="hud-chip hud-hearts" id="hud-hearts">❤️❤️❤️</span>
             <span class="hud-chip" id="hud-score">⭐ 0 XP</span>
             <span class="hud-chip" id="hud-gifts">🎁 0</span>
             <span class="hud-chip" id="hud-stars">✨ 0</span>
             <span class="hud-chip" id="hud-blueprints">📐 0</span>
-            <span class="hud-chip" id="hud-combo" style="display:none;border-color:#fbbf24;background:#78350f;color:#fde047;"></span>
-            <span class="hud-chip" id="hud-powerup" style="display:none;border-color:#38bdf8;color:#7dd3fc;"></span>
             <span class="hud-chip" id="hud-timer">⏱ 00:00.000</span>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;gap:8px;flex-wrap:nowrap;align-items:center;flex-shrink:0;">
             <span class="hud-goal-inline" id="hud-terms-badge">📘 Terms: 0 / 8</span>
             <button type="button" class="pixel-btn pixel-btn-sm" id="play-fullscreen-btn" title="Toggle Fullscreen">⛶ Fullscreen</button>
             <button type="button" class="pixel-btn pixel-btn-sm" id="play-pause-btn">⏸ Pause (P)</button>
@@ -510,6 +545,10 @@ export class GameApp {
 
         <div class="phaser-wrapper" id="phaser-mount">
           <div id="term-popup-slot"></div>
+          <div class="hud-overlay-badges" aria-live="polite">
+            <span class="hud-chip" id="hud-combo" style="display:none;border-color:#fbbf24;background:rgba(120,53,15,0.92);color:#fde047;"></span>
+            <span class="hud-chip" id="hud-powerup" style="display:none;border-color:#38bdf8;background:rgba(9,19,43,0.92);color:#7dd3fc;"></span>
+          </div>
         </div>
 
         ${
@@ -607,8 +646,7 @@ export class GameApp {
           starsCollected = 0,
           blueprintsCollected = 0,
           comboCount = 0,
-          hearts = 3,
-          maxHearts = 3,
+          penalized = false,
           progressRatio = 0,
           zoneName = '',
           activePowers = [],
@@ -618,8 +656,8 @@ export class GameApp {
           const starsEl = this.rootEl.querySelector('#hud-stars');
           const bpEl = this.rootEl.querySelector('#hud-blueprints');
           const comboEl = this.rootEl.querySelector('#hud-combo');
-          const heartsEl = this.rootEl.querySelector('#hud-hearts');
           const pwrEl = this.rootEl.querySelector('#hud-powerup');
+          const timerEl = this.rootEl.querySelector('#hud-timer');
           const fillEl = this.rootEl.querySelector('#hud-progress-fill');
           const santaEl = this.rootEl.querySelector('#hud-progress-santa');
           const zoneEl = this.rootEl.querySelector('#hud-zone');
@@ -629,6 +667,11 @@ export class GameApp {
           if (giftsEl) giftsEl.textContent = `🎁 ${giftsCollected}`;
           if (starsEl) starsEl.textContent = `✨ ${starsCollected}`;
           if (bpEl) bpEl.textContent = `📐 ${blueprintsCollected}`;
+          if (penalized && timerEl) {
+            timerEl.classList.remove('hud-penalty-flash');
+            void timerEl.offsetWidth;
+            timerEl.classList.add('hud-penalty-flash');
+          }
           if (comboEl) {
             if (comboCount >= 2) {
               comboEl.style.display = 'inline-flex';
@@ -636,10 +679,6 @@ export class GameApp {
             } else {
               comboEl.style.display = 'none';
             }
-          }
-          if (heartsEl) {
-            const full = Math.max(0, Math.min(maxHearts, hearts));
-            heartsEl.textContent = `${'❤️'.repeat(full)}${'🖤'.repeat(Math.max(0, maxHearts - full))}`;
           }
           const pct = `${Math.round(Math.max(0, Math.min(1, progressRatio)) * 100)}%`;
           if (fillEl) fillEl.style.width = pct;
@@ -716,16 +755,20 @@ export class GameApp {
     });
     mountEl.__phaserGame = this.phaserGame;
 
-    // Live Timer Loop
+    // Live Timer Loop (throttled to ~12fps so HUD DOM never causes 60fps reflow jitter)
     let lastTimerText = '';
-    const tickHud = () => {
+    let lastTimerTickAt = 0;
+    const tickHud = (nowTs) => {
       if (!this.runTimer) return;
-      const timerEl = this.rootEl.querySelector('#hud-timer');
-      if (timerEl) {
-        const nextText = `⏱ ${RunTimer.formatMs(this.runTimer.getElapsedMs())}`;
-        if (nextText !== lastTimerText) {
-          timerEl.textContent = nextText;
-          lastTimerText = nextText;
+      if (nowTs - lastTimerTickAt >= 80) {
+        lastTimerTickAt = nowTs;
+        const timerEl = this.rootEl.querySelector('#hud-timer');
+        if (timerEl) {
+          const nextText = `⏱ ${RunTimer.formatMs(this.runTimer.getElapsedMs())}`;
+          if (nextText !== lastTimerText) {
+            timerEl.textContent = nextText;
+            lastTimerText = nextText;
+          }
         }
       }
       this.hudRafId = requestAnimationFrame(tickHud);
@@ -737,15 +780,24 @@ export class GameApp {
     });
 
     const fsBtn = this.rootEl.querySelector('#play-fullscreen-btn');
+    const syncFsLabel = () => {
+      if (fsBtn) {
+        fsBtn.textContent = document.fullscreenElement ? '⛶ Exit Full' : '⛶ Fullscreen';
+      }
+    };
+    syncFsLabel();
+    document.addEventListener('fullscreenchange', syncFsLabel);
+    this._playCleanupFns.push(() => document.removeEventListener('fullscreenchange', syncFsLabel));
+
     fsBtn?.addEventListener('click', async () => {
+      fsBtn.blur();
       try {
         if (!document.fullscreenElement) {
           await document.documentElement.requestFullscreen();
-          fsBtn.textContent = '⛶ Exit Full';
         } else {
           await document.exitFullscreen();
-          fsBtn.textContent = '⛶ Fullscreen';
         }
+        syncFsLabel();
       } catch {
         // ignore unsupported fullscreen
       }
@@ -868,7 +920,7 @@ export class GameApp {
           <div class="dash-stats-row">
             <div class="dash-stat-box">
               <div class="dash-stat-val">${runMs ? RunTimer.formatMs(runMs) : '—'}</div>
-              <div class="dash-stat-lbl">Completion Time</div>
+              <div class="dash-stat-lbl">Completion Time${sum.timePenaltyMs ? ` (+${Math.round(sum.timePenaltyMs / 1000)}s penalty)` : ''}</div>
             </div>
             <div class="dash-stat-box">
               <div class="dash-stat-val">${sub?.xp ?? sum.xp ?? prog.score ?? 0} XP</div>
@@ -895,7 +947,7 @@ export class GameApp {
                   ? `
                   <div style="font-family:'Press Start 2P',monospace;font-size:20px;color:#86efac;letter-spacing:2px;padding:12px;background:#071126;border:2px dashed #4ade80;border-radius:12px;margin:8px 0;" id="res-unlock-code">${escapeHtml(unlockCode)}</div>
                   <div style="font-size:12.5px;color:#cbd5e1;margin-bottom:10px;">
-                    ${sub?.localOnly ? 'Local preview code (connect Google Apps Script for company-wide single-use validation).' : 'Single-use code verified and saved for your session!'}
+                    ${sub?.localOnly ? 'Personal invitation unlock code generated for this device!' : 'Single-use code verified and saved for your session!'}
                   </div>
                   <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;">
                     <button type="button" class="pixel-btn pixel-btn-sm pixel-btn-gold" id="res-copy-code">📋 Copy Code</button>
@@ -908,7 +960,6 @@ export class GameApp {
 
           <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px;">
             <button type="button" class="pixel-btn pixel-btn-green" id="res-replay-btn">🔁 Play Again</button>
-            <a class="pixel-btn pixel-btn-gold" href="./leaderboard.html">🏆 View Leaderboard</a>
             <button type="button" class="pixel-btn" id="res-home-btn">Home</button>
           </div>
         </div>
@@ -950,9 +1001,10 @@ export class GameApp {
         <h2 class="pixel-heading" style="font-size:15px;">🎮 GAME CONTROLS &amp; SCORING</h2>
         <ul style="line-height:1.7;color:#dbeafe;font-size:14.5px;padding-left:20px;">
           <li><strong>Auto-Run:</strong> Santa runs forward automatically from the North Pole to Aarbee Structures!</li>
-          <li><strong>Jump:</strong> Press <strong>Space</strong> or <strong>Up Arrow</strong> (hold briefly for higher jumps). Mobile: tap <strong>▲ JUMP</strong>.</li>
+          <li><strong>Jump:</strong> Press <strong>Space</strong> or <strong>Up Arrow</strong> to leap — press again mid-air for a <strong>Double-Jump</strong>! (Hold briefly for higher jumps). Mobile: tap <strong>▲ JUMP</strong>.</li>
           <li><strong>Slide:</strong> Press <strong>Down Arrow</strong> to duck under overhead steel bracing, icicles, and crane hooks (or fast-fall mid-air). Mobile: hold <strong>▼ SLIDE</strong>.</li>
           <li><strong>Pause / Start:</strong> Press <strong>P</strong> to pause • Press <strong>Enter</strong> to start.</li>
+          <li><strong>Obstacles &amp; Pits:</strong> Hitting an obstacle or falling into a pit adds a <strong>+3s time penalty</strong> (Shields &amp; Turbo protect you!).</li>
           <li><strong>Scoring:</strong> Golden Star (+50 XP) • Gift (+100 XP) • Steel Bolt (+25 XP) • Blueprint (+75 XP) • Special (+150 XP).</li>
         </ul>
         <div style="text-align:right;margin-top:14px;">

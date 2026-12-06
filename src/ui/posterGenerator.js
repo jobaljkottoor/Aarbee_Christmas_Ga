@@ -224,6 +224,7 @@ export function renderInvitationPosterCanvas({
   // Invitation Details Box
   const boxY = groundY + 66;
   const boxH = height - boxY - 66;
+  const isSquare = size === 'square';
   ctx.fillStyle = 'rgba(9, 19, 43, 0.92)';
   ctx.fillRect(80, boxY, width - 160, boxH);
   ctx.strokeStyle = '#fbbf24';
@@ -231,24 +232,36 @@ export function renderInvitationPosterCanvas({
   ctx.strokeRect(80, boxY, width - 160, boxH);
 
   ctx.fillStyle = '#fde047';
-  fitText(ctx, INVITATION_CONFIG.eventName, width - 220, 26, 16, (sz) => `bold ${sz}px Inter, system-ui, sans-serif`);
-  ctx.fillText(INVITATION_CONFIG.eventName, width / 2, boxY + 52);
+  fitText(
+    ctx,
+    INVITATION_CONFIG.eventName,
+    width - 220,
+    isSquare ? 22 : 26,
+    15,
+    (sz) => `bold ${sz}px Inter, system-ui, sans-serif`
+  );
+  ctx.fillText(INVITATION_CONFIG.eventName, width / 2, boxY + (isSquare ? 36 : 50));
 
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '600 22px Inter, system-ui, sans-serif';
+  ctx.font = `600 ${isSquare ? 18 : 21}px Inter, system-ui, sans-serif`;
   const details = [
     `Date: ${INVITATION_CONFIG.eventDate}  •  ${INVITATION_CONFIG.eventTime}`,
+    INVITATION_CONFIG.secretSantaTask,
     `Venue: ${INVITATION_CONFIG.venue}`,
     INVITATION_CONFIG.rsvp,
-  ];
-  let curY = boxY + 98;
-  for (const d of details) {
-    const wrapped = wrapLines(ctx, d, width - 240);
+  ].filter(Boolean);
+  let curY = boxY + (isSquare ? 72 : 94);
+  const lineStep = isSquare ? 24 : 32;
+  for (let idx = 0; idx < details.length; idx++) {
+    const d = details[idx];
+    ctx.fillStyle = idx === 1 ? '#86efac' : '#f8fafc';
+    const wrapped = wrapLines(ctx, d, width - 220);
     for (const line of wrapped) {
+      if (curY > boxY + boxH - 14) break;
       ctx.fillText(line, width / 2, curY);
-      curY += 34;
+      curY += lineStep;
     }
-    curY += 6;
+    curY += isSquare ? 2 : 6;
   }
 
   return canvas;
